@@ -41,7 +41,7 @@ button,select,textarea{font:inherit;color:var(--ink);background:#1b2a3d;border:1
  const $=id=>document.getElementById(id);
  const gate=$("gate"),app=$("app"),log=$("log"),status=$("status"),sessions=$("sessions");
  let deviceId="",sessionId="",busy=false;
- if(!token){gate.classList.remove("hidden");return;}
+ if(!token){gate.classList.remove("hidden");app.classList.remove("hidden");document.querySelector(".world")?.setAttribute("hidden","");$("status").textContent="聊天窗口已显示，但当前浏览器标签没有 MIA 登录凭证。请先登录，再在同一标签页打开 KEN。";$("message").disabled=true;$("send").disabled=true;$("message").placeholder="登录 MIA 后即可与 KEN 对话";return;}
  app.classList.remove("hidden");
   document.querySelector(".world")?.setAttribute("hidden","");
  const say=(s,bad=false)=>{status.textContent=s;status.classList.toggle("error",bad);};

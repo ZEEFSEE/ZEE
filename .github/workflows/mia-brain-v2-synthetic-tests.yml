@@ -27,4 +27,4 @@ jobs:
         with:
           node-version: "20"
       - name: Run isolated synthetic tests
-        run: node --test mia/brain-v2/tests/chat-turn-orchestrator.test.mjs
+        run: node --test mia/brain-v2/tests/chat-turn-orchestrator.test.mjs mia/brain-v2/tests/mia-cognition-contract.test.mjs

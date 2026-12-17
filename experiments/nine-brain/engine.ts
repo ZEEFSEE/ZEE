@@ -174,6 +174,9 @@ export async function runNineBrainCycle(
       skipped_regions.push(region);
       continue;
     }
+    if (typeof processor.process !== "function") {
+      throw new Error(`invalid processor for ${region}`);
+    }
 
     const payload = await processor.process({
       input: safeInput,

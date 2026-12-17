@@ -30,7 +30,8 @@ function snapshotInput(input) {
 }
 function assertInput(input) {
   if (!input || typeof input !== "object") throw new Error("input is required");
-  for (const key of ["cycle_id", "resident_id", "session_id"]) {
+  if (typeof input.cycle_id !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(input.cycle_id)) throw new Error("cycle_id must be a valid UUID");
+  for (const key of ["resident_id", "session_id"]) {
     if (typeof input[key] !== "string" || !input[key].trim()) throw new Error(`${key} is required`);
   }
   if (!SOURCES.has(input.source)) throw new Error("unsupported event source");

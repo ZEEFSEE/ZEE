@@ -91,7 +91,7 @@ Older documents may describe a 15-minute aggregate schedule or earlier polling p
 
 - **Chat provider:** AGNES only. Do not add Groq or another provider.
 - **New isolated runtime:** the primary Mia private-chat entry in `mia-chat.html` now targets the Brain V2 `mia-chat-auth` and `mia-chat` functions. Legacy inbox and family services remain outside this migration.
-- **Existing private data:** preserve mia_identity, mia_memories, mia_life_events, mia_emotion_events, mia_personality_state, mia_relationship_context, mia_messages, and other existing source records. No schema migration is included here.
+- **Existing private data:** preserve legacy identity, memory, life-event, emotion, personality, relationship, and message sources; none are imported or overwritten by this migration. The new private `mia_brain` schema now has separate append-only `identity_versions`, `personality_versions`, `relationship_facts`, and `memory_items` tables, protected by RLS and service-role-only grants. The bounded `mia_brain_get_continuity_context` RPC returns approved snapshots and only performs memory retrieval when an explicit query is supplied. The tables are currently empty; no historical facts have been seeded or claimed as restored.
 - **Existing evolution control plane:** candidate queue and review pipeline remain separate and fail-closed. This architecture does not claim they are fully connected or automatically safe.
 - **No ZHI Core / zhi-core:** this project is implemented in ZEEFSEE/ZEE only.
 
@@ -120,3 +120,4 @@ The new project now has private chat storage, custom chat authentication, and an
 - No background schedule or polling is enabled.
 - Synthetic tests cover continuity, retrieval boundaries, privacy, uncertainty, idempotency, rollback, and no-background behavior.
 - No claim of production deployment or autonomous subjective consciousness is made.
+\n\n### Phase F — Immutable continuity storage foundation (deployed; not yet connected to live chat)\nThe new project now has four private continuity tables for versioned identity, versioned personality, relationship facts, and episodic/semantic/emotional/relational/procedural/reflective memories. All four tables have RLS enabled, client-role access revoked, service-role select/insert only, and append-only mutation guards. A service-role-only invoker RPC returns one approved identity version, one approved personality version, up to 12 approved relationship facts, and up to 8 approved lexical memory matches only when a query is explicitly supplied. The migration inserts no personal data. All four tables are currently empty. The RPC is not yet called by `mia-chat`; no extra per-turn query has been introduced.\n

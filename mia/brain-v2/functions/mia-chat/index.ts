@@ -75,12 +75,25 @@ async function handleAgnes(body: Record<string, unknown>, sessionId: string, cli
   const endpoint = agnesUrl.endsWith("/chat/completions") ? agnesUrl : agnesUrl.replace(/\/$/, "") + "/chat/completions";
   const model = Deno.env.get("AGNES_MODEL") || AGNES_MODEL;
 
-  await rpc("mia_chat_append_message", {
+  const userAppend = await rpc("mia_chat_append_message", {
     p_owner_id: OWNER_ID, p_session_id: sessionId, p_role: "user",
     p_content: body.message, p_client_request_id: clientRequestId,
   });
-  const history = await loadHistory(40);
+  const history = await loadHistory(100);
   const messages = Array.isArray(history?.messages) ? history.messages : [];
+  if (userAppend?.duplicate) {
+    const savedAssistant = messages.find((m: any) =>
+      m.role === "assistant" && m.client_request_id === clientRequestId + ":assistant"
+    );
+    if (savedAssistant) {
+      return json({
+        ok: true, reply: savedAssistant.content, chat_saved: true, memory_saved: false,
+        session_id: sessionId, message: userAppend, assistant_message: savedAssistant,
+        identity: { name: "Mia" },
+        continuity: { status: "not_connected", note: "旧生产记忆与人格快照尚未迁移或接入" },
+      });
+    }
+  }
   const bounded = messages.slice(-20).map((m: any) => ({
     role: m.role, content: String(m.content || "").slice(0, 6000),
   }));
@@ -138,13 +151,9 @@ async function handleAgnes(body: Record<string, unknown>, sessionId: string, cli
           p_owner_id: OWNER_ID, p_session_id: sessionId, p_role: "assistant",
           p_content: reply, p_client_request_id: clientRequestId + ":assistant",
         });
-        const userRow = {
-          id: null, role: "user", content: String(body.message),
-          created_at: new Date().toISOString(), session_id: sessionId,
-        };
         const result = {
           ok: true, reply, chat_saved: true, memory_saved: false,
-          session_id: sessionId, message: userRow,
+          session_id: sessionId, message: userAppend,
           assistant_message: assistant,
           identity: { name: "Mia" },
           continuity: { status: "not_connected", note: "旧生产记忆与人格快照尚未迁移或接入" },

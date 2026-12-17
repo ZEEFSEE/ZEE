@@ -1,6 +1,12 @@
 name: MIA Nine-Brain Isolated Tests
 
 on:
+  push:
+    branches:
+      - "feat/nine-brain-isolated-v1"
+    paths:
+      - "experiments/nine-brain/**"
+      - ".github/workflows/nine-brain-isolated.yml"
   pull_request:
     paths:
       - "experiments/nine-brain/**"

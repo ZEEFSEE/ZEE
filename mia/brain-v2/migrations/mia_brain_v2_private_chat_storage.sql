@@ -209,6 +209,30 @@ begin
     ))
     returning session_id into v_session_id;
   end if;
+
+  -- Record one factual bootstrap event; never copy user chat content here.
+  insert into mia_brain.cognitive_events (
+    resident_id, session_id, brain_region, modality, event_type,
+    observed_state, source, occurred_at, confidence, uncertainty,
+    privacy_scope, memory_status, write_mode, idempotency_key,
+    interpretation, fact_summary
+  ) values (
+    p_owner_id, v_session_id::text, 'continuity', 'cognitive_emergence',
+    'genesis_initialized',
+    jsonb_build_object(
+      'history_epoch', v_epoch,
+      'genesis_session_id', v_session_id,
+      'legacy_history', 'preserved_separate_not_loaded',
+      'background_activity', 'disabled'
+    ),
+    'system_bootstrap', now(), 1.000, null,
+    'private', 'candidate', 'append_only',
+    p_owner_id || ':' || v_epoch || ':genesis-event',
+    'A new isolated MIA Brain V2 history epoch was initialized.',
+    'Mia Brain V2 Genesis initialized; legacy history remains separate.'
+  )
+  on conflict (idempotency_key) do nothing;
+
   return v_session_id;
 end;
 $$;

@@ -99,10 +99,62 @@ const MODEL_CONTEXT_HISTORY_LIMIT = 20;
 const DUPLICATE_RECOVERY_HISTORY_LIMIT = 100;
 const UI_HISTORY_LIMIT = 100;
 
-async function loadHistory(limit = MODEL_CONTEXT_HISTORY_LIMIT, sessionId?: string) {
+async function loadHistory(
+  limit = MODEL_CONTEXT_HISTORY_LIMIT,
+  sessionId?: string,
+  includeContinuity = false,
+  memoryQuery?: string,
+) {
   return await rpc("mia_chat_history", {
-    p_owner_id: OWNER_ID, p_limit: limit, p_session_id: sessionId || null,
+    p_owner_id: OWNER_ID,
+    p_limit: limit,
+    p_session_id: sessionId || null,
+    p_include_continuity: includeContinuity,
+    p_memory_query: includeContinuity ? (memoryQuery || null) : null,
   });
+}
+function continuityPrompt(context: any): string {
+  if (!context || context.status !== "connected") return "";
+  const identity = context.identity || null;
+  const personality = context.personality || null;
+  const relationships = Array.isArray(context.relationships) ? context.relationships : [];
+  const memories = Array.isArray(context.memories) ? context.memories : [];
+  if (!identity && !personality && !relationships.length && !memories.length) return "";
+  const packet = {
+    resident_id: context.resident_id,
+    identity: identity ? {
+      display_name: identity.display_name,
+      identity_summary: identity.identity_summary,
+      role_context: identity.role_context,
+      core_principles: identity.core_principles,
+      provenance_class: identity.provenance_class,
+      evidence_refs: identity.evidence_refs,
+    } : null,
+    personality: personality ? {
+      personality_profile: personality.personality_profile,
+      expression_guidance: personality.expression_guidance,
+      values_profile: personality.values_profile,
+      provenance_class: personality.provenance_class,
+      evidence_refs: personality.evidence_refs,
+    } : null,
+    relationships: relationships.slice(0, 12).map((item: any) => ({
+      relation_type: item.relation_type,
+      fact_text: String(item.fact_text || "").slice(0, 500),
+      provenance_class: item.provenance_class,
+      confidence: item.confidence,
+      evidence_refs: item.evidence_refs,
+    })),
+    relevant_memories: memories.slice(0, 6).map((item: any) => ({
+      memory_type: item.memory_type,
+      content: String(item.content || "").slice(0, 900),
+      occurred_at: item.occurred_at,
+      evidence_class: item.evidence_class,
+      confidence: item.confidence,
+      evidence_refs: item.evidence_refs,
+    })),
+    evidence_rule: "Only use these approved records; distinguish recorded facts from interpretation; never invent missing history.",
+  };
+  return JSON.stringify(packet).slice(0, 9000);
 }
 function sseEvent(type: string, data: unknown) {
   return "data: " + JSON.stringify(type === "done" ? { type, data } : { type, ...data as object }) + "\n\n";
@@ -121,8 +173,17 @@ async function handleAgnes(body: Record<string, unknown>, sessionId: string, cli
   const history = await loadHistory(
     userAppend?.duplicate ? DUPLICATE_RECOVERY_HISTORY_LIMIT : MODEL_CONTEXT_HISTORY_LIMIT,
     sessionId,
+    true,
+    String(body.message || ""),
   );
   const messages = Array.isArray(history?.messages) ? history.messages : [];
+  const continuityContext = history?.continuity || null;
+  const continuityPacket = continuityPrompt(continuityContext);
+  const continuityStatus = continuityContext?.status !== "connected"
+    ? (continuityContext?.status || "not_connected")
+    : (continuityContext.identity || continuityContext.personality ||
+       (continuityContext.relationships || []).length || (continuityContext.memories || []).length
+        ? "connected" : "identity_mapped_no_snapshots");
   if (userAppend?.duplicate) {
     const savedAssistant = messages.find((m: any) =>
       m.role === "assistant" && m.client_request_id === clientRequestId + ":assistant"
@@ -132,7 +193,7 @@ async function handleAgnes(body: Record<string, unknown>, sessionId: string, cli
         ok: true, reply: savedAssistant.content, chat_saved: true, memory_saved: false,
         session_id: sessionId, message: userAppend, assistant_message: savedAssistant,
         identity: { name: "Mia" },
-        continuity: { status: "not_connected", note: "旧生产记忆与人格快照尚未迁移或接入" },
+        continuity: { status: continuityStatus, identity_loaded: Boolean(continuityContext?.identity), personality_loaded: Boolean(continuityContext?.personality), relationship_count: continuityContext?.relationships?.length || 0, memory_count: continuityContext?.memories?.length || 0 },
       });
     }
   }
@@ -142,7 +203,11 @@ async function handleAgnes(body: Record<string, unknown>, sessionId: string, cli
   const upstream = await fetch(endpoint, {
     method: "POST",
     headers: { "Authorization": "Bearer " + apiKey, "Content-Type": "application/json", "Accept": "text/event-stream" },
-    body: JSON.stringify({ model, messages: [{ role: "system", content: MIA_BRAIN_COGNITION_PROMPT }, ...bounded], stream: true }),
+    body: JSON.stringify({ model, messages: [
+      { role: "system", content: MIA_BRAIN_COGNITION_PROMPT },
+      ...(continuityPacket ? [{ role: "system", content: "【MIA 已核准的连续性上下文】\\n" + continuityPacket }] : []),
+      ...bounded,
+    ], stream: true }),
     signal: AbortSignal.timeout(90000),
     cache: "no-store",
   });
@@ -195,7 +260,7 @@ async function handleAgnes(body: Record<string, unknown>, sessionId: string, cli
           session_id: sessionId, message: userAppend,
           assistant_message: assistant,
           identity: { name: "Mia" },
-          continuity: { status: "not_connected", note: "旧生产记忆与人格快照尚未迁移或接入" },
+          continuity: { status: continuityStatus, identity_loaded: Boolean(continuityContext?.identity), personality_loaded: Boolean(continuityContext?.personality), relationship_count: continuityContext?.relationships?.length || 0, memory_count: continuityContext?.memories?.length || 0 },
         };
         emit(sseEvent("done", result));
       } catch (error) {

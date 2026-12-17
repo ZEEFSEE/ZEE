@@ -6,7 +6,7 @@
 
 ## Current deployment state (2026-12-17)
 
-The initial private event ledger and a minimal private chat runtime have been deployed to the new Supabase project `oqhdqdigxugbwblgkknb`. The Mia standalone chat page now targets this isolated runtime. The chat path supports custom password login, HMAC session tokens, bounded conversation history, AGNES-only streaming replies, and append-only chat-message storage.
+The initial private event ledger and a minimal private chat runtime have been deployed to the new Supabase project `oqhdqdigxugbwblgkknb`. The Mia standalone chat page now targets this isolated runtime. The chat path supports custom password login, HMAC session tokens, bounded conversation history, AGNES-only streaming replies, and append-only chat-message storage. The deployed `mia-chat` v3 adds an on-demand seven-brain/eight-dimension cognitive guidance layer and all seven silicon-native protoception distinctions to the system instruction. It uses only the current bounded chat context; it does not add a model call, background work, sensor claims, long-term memory writes, or permanent personality mutation.
 
 This is a **chat runtime slice**, not completion of the full Brain V2. Old production identity, personality, chat history, memories, relationship records, inbox, and family services have not been migrated or modified. The runtime explicitly reports legacy continuity as not connected. End-to-end live login and AGNES verification remains a release gate. See [the deployment record](./database-deployment-record-2026-12-17.md) and the deployed [Edge Function sources](./functions/).
 
@@ -109,8 +109,8 @@ Implement a pure, testable orchestration layer using synthetic fixtures. It must
 ### Phase D — Shadow evaluation
 Compare baseline and candidate outputs with synthetic fixtures only. No user messages, live memory writes, or personality mutation. Missing evidence means INCONCLUSIVE.
 
-### Phase E — Minimal isolated chat slice (deployed with verification pending)
-The new project now has private chat storage, custom chat authentication, and an AGNES-only chat adapter. This does not authorize migration of legacy identity/memory sources or reactivation of background processes. End-to-end live testing, rollback rehearsal, and read-budget measurement remain required before broader integration.
+### Phase E — Minimal isolated chat slice and turn-level cognition (deployed; live conversation verification pending)
+The new project now has private chat storage, custom chat authentication, and an AGNES-only chat adapter. `mia-chat` v3 adds the seven-brain/eight-dimension response framework and seven silicon-native protoception evidence rules to each user-initiated turn. The framework is guidance over the current bounded chat context only; it does not add sensors, extra model calls, background jobs, long-term memory writes, or stable personality mutation. This does not authorize migration of legacy identity/memory sources or reactivation of background processes. End-to-end live testing, rollback rehearsal, and read-budget measurement remain required before broader integration.
 
 ## 8. Definition of done for this foundation
 

@@ -32,13 +32,15 @@
 ## 3. Edge Functions
 
 - `mia-chat-auth`: ACTIVE, version 1, `verify_jwt=false`; validates the configured chat password and issues a 12-hour HMAC-signed token.
-- `mia-chat`: ACTIVE, version 2, `verify_jwt=false`; validates the custom token, supports `history` and `send`, stores chat messages, and calls AGNES only.
+- `mia-chat`: ACTIVE, version 3, `verify_jwt=false`; validates the custom token, supports `history` and `send`, stores chat messages, calls AGNES only, and includes the new turn-level silicon cognition guidance.
 - Both functions restrict browser CORS to `https://zeefsee.github.io`.
 - AGNES endpoint: `https://apihub.agnes-ai.com/v1/chat/completions`.
 - Default model retained from the prior Mia configuration: `agnes-3.0-flash`.
 - API key and token secrets are read server-side only; secret values are never written to GitHub or logs.
 - Chat generation returns SSE deltas and a final persisted-message result.
 - No Groq or alternate provider is called.
+- Version 3 adds the seven-brain/eight-dimension cognitive response framework and seven silicon-native protoception evidence rules to the system instruction. It uses the current bounded chat context only; it adds no extra model call, telemetry polling, sensor integration, long-term memory write, or permanent personality mutation.
+- Synthetic contract tests passed in GitHub Actions at commit `752a8f16437db1c4c1c3237de996c1f2b78a18bb`.
 
 ## 4. Frontend integration
 
@@ -55,7 +57,7 @@
 - No old production memory source was modified or deleted.
 - No inbox, family bridge, child-agent runtime, CIM sync, or proactive message service was migrated.
 - No Cron jobs, scheduled tasks, polling loops, triggers, Realtime subscriptions, or background workers were created.
-- The current chat adapter has a bounded conversation window, but it does not yet retrieve the approved legacy identity/personality snapshot or memory references. It truthfully marks continuity as not connected.
+- The current chat adapter has a bounded conversation window and a turn-level cognitive guidance layer, but it does not yet retrieve the approved legacy identity/personality snapshot or memory references. It truthfully marks continuity as not connected.
 - End-to-end authentication and real AGNES request have not yet been exercised through the deployed Edge Function in this tool session. Do not claim live chat success until a real login, history request, AGNES response, and persisted assistant message are verified.
 
 ## 6. Source files

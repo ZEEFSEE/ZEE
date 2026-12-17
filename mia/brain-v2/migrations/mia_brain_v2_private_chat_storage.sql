@@ -43,6 +43,8 @@ grant select, insert on mia_brain.chat_messages to service_role;
 revoke update, delete, truncate, references, trigger on mia_brain.chat_messages from service_role;
 revoke delete, truncate, references, trigger on mia_brain.chat_sessions from service_role;
 
+drop function if exists public.mia_chat_history(text, integer);
+
 create or replace function public.mia_chat_history(
   p_owner_id text,
   p_limit integer default 100,
@@ -172,7 +174,6 @@ begin
 end;
 $$;
 
-revoke all on function public.mia_chat_history(text,integer) from public, anon, authenticated;
 revoke all on function public.mia_chat_create_session(text) from public, anon, authenticated;
 revoke all on function public.mia_chat_append_message(text,uuid,text,text,text) from public, anon, authenticated;
 grant execute on function public.mia_chat_history(text,integer,uuid) to service_role;

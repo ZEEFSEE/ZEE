@@ -6,15 +6,15 @@ function fixture(overrides = {}) {
   const calls = [];
   const deps = {
     authorize: async args => { calls.push(["authorize", args]); return { allowed: true, residentId: "mia", allowedPrivacyScopes: ["private", "family"] }; },
-    loadIdentity: async args => { calls.push(["identity", args]); return { complete: true, record: { version: "id-v1", snapshot: { persona: "approved" } } }; },
-    loadContinuity: async args => { calls.push(["continuity", args]); return { complete: true, record: { version: "c-v1", lastVerifiedAt: "2026-12-17T00:00:00Z", snapshot: { state: "steady" } } }; },
+    loadIdentity: async args => { calls.push(["identity", args]); return { complete: true, record: { resident_id: "mia", version: "id-v1", snapshot: { persona: "approved" } } }; },
+    loadContinuity: async args => { calls.push(["continuity", args]); return { complete: true, record: { resident_id: "mia", version: "c-v1", lastVerifiedAt: "2026-12-17T00:00:00Z", snapshot: { state: "steady" } } }; },
     retrieveMemories: async args => {
       calls.push(["memories", args]);
       return {
         complete: true,
         items: [{ id: "m1", resident_id: "mia", privacy_scope: "private", evidence_refs: ["ev1"] }],
         verifiedFacts: [{ claim: "synthetic fact", evidenceRef: "ev1" }],
-        interpretations: [{ claim: "synthetic interpretation", confidence: 0.6 }],
+        interpretations: [{ claim: "synthetic interpretation", evidenceRef: "ev1", confidence: 0.6 }],
         emotionalContext: { relevance: "synthetic-only" },
         unknowns: [],
       };
@@ -23,7 +23,7 @@ function fixture(overrides = {}) {
       calls.push(["relationships", args]);
       return { complete: true, items: [{ id: "r1", resident_id: "mia", privacy_scope: "family", evidence_refs: ["ev2"] }], unknowns: [] };
     },
-    expandSources: async args => { calls.push(["expand", args]); return { complete: true, items: args.references.map(ref => ({ ref, synthetic: true })) }; },
+    expandSources: async args => { calls.push(["expand", args]); return { complete: true, items: args.references.map(ref => ({ ref, resident_id: "mia", privacy_scope: "private", synthetic: true })) }; },
     generateWithAgnes: async args => { calls.push(["agnes_stub", args]); return { response: "synthetic response" }; },
     ...overrides,
   };

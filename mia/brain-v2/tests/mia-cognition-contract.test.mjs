@@ -51,7 +51,7 @@ test("Mia Brain V2 starts a separate idempotent genesis history", () => {
   assert.match(migration, /history_epoch/);
   assert.match(source, /preserved_separate_not_loaded/);
   assert.match(source, /p_session_id: sessionId \|\| null/);
-  assert.match(source, /loadHistory\(100, requestedSession\)/);
+  assert.match(source, /loadHistory\(UI_HISTORY_LIMIT, requestedSession\)/);
 });
 
 test("genesis initialization appends one private, idempotent cognitive event", () => {

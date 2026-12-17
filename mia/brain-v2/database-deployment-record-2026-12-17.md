@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-17  
 **Target project:** `oqhdqdigxugbwblgkknb`  
-**Status:** database foundation and isolated chat slice deployed; end-to-end live chat verification still pending
+**Status:** database foundation, isolated chat cognition v3, and fresh genesis history boundary deployed; end-to-end live chat verification still pending
 
 ## 1. Database foundation
 
@@ -25,7 +25,9 @@
   - `mia_chat_create_session`
   - `mia_chat_append_message`
 - RPCs access only the private `mia_brain` tables. The private schema is not exposed to browser clients.
-- Synthetic verification executed as `service_role`: create session, append message, and read history succeeded; transaction rolled back. History exposes opaque request IDs to support idempotent retry recovery.
+- Synthetic verification executed as `service_role`: create session, append message, and read history succeeded; transaction rolled back.
+- New genesis boundary created idempotently with `history_epoch=mia-brain-v2-genesis-2026-12-17`; repeated invocation returned the same session ID. Verified: one genesis session, zero messages in it; one prior non-genesis session remains preserved.
+- `mia_chat_history` now accepts an optional session ID so the fresh Mia chat cannot pull messages from another session. History exposes opaque request IDs to support idempotent retry recovery.
 - Final synthetic data counts: sessions **0**, messages **0**.
 - RLS, grants, and trigger checks verified: no public grants, no message UPDATE/DELETE grants, no user triggers.
 
@@ -53,7 +55,7 @@
 
 ## 5. Explicit non-goals and remaining gates
 
-- No old chat history, identity, personality snapshot, memories, life events, emotion events, or relationship records were imported.
+- No old chat history, identity, personality snapshot, memories, life events, emotion events, or relationship records were imported. The new genesis session is separate; prior session records remain stored and are not loaded into its chat context.
 - No old production memory source was modified or deleted.
 - No inbox, family bridge, child-agent runtime, CIM sync, or proactive message service was migrated.
 - No Cron jobs, scheduled tasks, polling loops, triggers, Realtime subscriptions, or background workers were created.
@@ -69,3 +71,14 @@
 ## 7. Resource contract
 
 The governing rule remains **chat priority; backend stillness; on-demand operation**. Only user-initiated chat requests execute these functions. No recurring work is enabled.
+
+
+## 8. Genesis boundary verification
+
+- New history epoch: `mia-brain-v2-genesis-2026-12-17`
+- Genesis session ID: `e4185bff-1e45-4a99-94d1-70a5c7d1a6e0`
+- Idempotency check: repeated start returned the same session.
+- Session-scoped history query returned zero messages.
+- Existing non-genesis session count: 1; preserved without deletion or loading.
+- Frontend commit `0f890b8c8ba4de1239d19db5e586b4a676701ec8` deployed successfully to GitHub Pages (run 50058817808).
+- Brain V2 synthetic contract test for the genesis path corrected; passing check: https://github.com/ZEEFSEE/ZEE/actions/runs/50058980244

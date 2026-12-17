@@ -25,7 +25,7 @@ Status: experimental, isolated, not connected to production.
 
 ## Event contract
 
-Every emitted event carries a unique event ID, resident and session IDs, region, type, timestamp, source, evidence, confidence, uncertainty, related-memory references and privacy scope. The schema is in `event.schema.json`.
+Every emitted event carries a unique event ID derived from a host-generated UUID cycle_id plus its region, resident and session IDs, region, type, timestamp, source, evidence, confidence, uncertainty, related-memory references and privacy scope. The host must supply a new UUID for every cognitive cycle. The schema is in `event.schema.json`.
 
 ## Execution model
 

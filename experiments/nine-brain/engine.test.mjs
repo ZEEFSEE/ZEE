@@ -137,3 +137,32 @@ test("supports the complete nine-region sequential cycle", async () => {
   assert.equal(result.events.length, 9);
   assert.equal(result.skipped_regions.length, 0);
 });
+
+test("preserves the input privacy scope on every emitted event", async () => {
+  const result = await runNineBrainCycle(base({ privacy_scope: "private" }), {
+    perception: processor()
+  });
+  assert.equal(result.events[0].privacy_scope, "private");
+  assert.equal(result.events[0].write_mode, "append_only");
+});
+
+test("does not allow a processor to forge another brain region identity", async () => {
+  const forged = processor({ brain_region: "evolution", resident_id: "ken", session_id: "other-session" });
+  const result = await runNineBrainCycle(base(), { perception: forged });
+  assert.equal(result.events[0].brain_region, "perception");
+  assert.equal(result.events[0].resident_id, "mia");
+  assert.equal(result.events[0].session_id, "session-001");
+});
+
+test("rejects unsupported sources, privacy scopes and invalid timestamps", async () => {
+  await assert.rejects(runNineBrainCycle(base({ source: "untrusted_import" }), {}), /event source/);
+  await assert.rejects(runNineBrainCycle(base({ privacy_scope: "public_everywhere" }), {}), /privacy scope/);
+  await assert.rejects(runNineBrainCycle(base({ timestamp: "not-a-date" }), {}), /timestamp/);
+});
+
+test("rejects malformed evidence records", async () => {
+  await assert.rejects(
+    runNineBrainCycle(base(), { perception: processor({ evidence: [{ kind: "chat" }] }) }),
+    /evidence item/
+  );
+});

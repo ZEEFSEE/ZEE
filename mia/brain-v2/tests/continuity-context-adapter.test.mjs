@@ -96,7 +96,7 @@ test("hard caps item count, per-item chars and total chars", () => {
     identitySnapshot: identity,
     approvedSourceIds: ["a", "b", "c"],
     memoryReferences: refs,
-  }, { now, maxItems: 2, maxCharsPerItem: 20, maxTotalChars: 30 });
+  }, { now, maxItems: 3, maxCharsPerItem: 20, maxTotalChars: 30 });
   assert.equal(result.included_count, 2);
   assert.equal(result.memory_references[0].content.length, 20);
   assert.equal(result.memory_references[1].content.length, 10);

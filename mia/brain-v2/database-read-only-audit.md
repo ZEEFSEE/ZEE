@@ -59,3 +59,18 @@ The `pg_stat_statements` extension is installed. Statistics were queried during 
 - It did not verify ownership or mapping of Mia's existing identity and private memory.
 - It did not measure live chat latency or per-turn read volume.
 - It did not deploy any schema, data, Edge Function, API change, or schedule.
+
+## Server-role check and migration review notes
+
+- SQL inspection ran as `postgres`.
+- Supabase `service_role` is not a superuser and has `BYPASSRLS`; the proposed design grants it only schema usage plus table SELECT/INSERT, with no UPDATE/DELETE grant.
+- The proposed migration enables RLS and intentionally defines no client-facing policies. This relies on the verified Supabase service-role bypass behavior for the server-only path; it must still be exercised in an isolated test before any production use.
+- The SQL file under `proposals/` is a review artifact only. It has not been applied. The schema and table do not yet exist.
+
+## Remaining release gates
+
+- Review and approve the exact migration diff before applying it.
+- Apply only to this new project after approval; do not touch the legacy project.
+- Verify effective grants and RLS behavior with synthetic tests for `anon`, `authenticated`, and `service_role`.
+- Confirm insert idempotency, append-only enforcement through the absence of UPDATE/DELETE privileges, and rollback procedure.
+- Do not connect AGNES/Mia chat or import private memories as part of this initial schema step.

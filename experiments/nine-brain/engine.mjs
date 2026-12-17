@@ -36,7 +36,7 @@ function assertInput(input) {
   if (!SOURCES.has(input.source)) throw new Error("unsupported event source");
   if (!SCOPES.has(input.privacy_scope)) throw new Error("unsupported privacy scope");
   if (typeof input.message !== "string" || !input.message.trim()) throw new Error("message is required");
-  if (typeof input.timestamp !== "string" || !Number.isFinite(Date.parse(input.timestamp))) {
+  if (typeof input.timestamp !== "string" || !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$/.test(input.timestamp) || !Number.isFinite(Date.parse(input.timestamp))) {
     throw new Error("timestamp must be a valid ISO date-time");
   }
   if (!Array.isArray(input.memory_refs) ||
@@ -67,6 +67,7 @@ function assertPayload(value) {
 }
 export async function runNineBrainCycle(rawInput, processors = {}) {
   assertInput(rawInput);
+  if (!processors || typeof processors !== "object" || Array.isArray(processors)) throw new Error("processors must be an object");
   const input = snapshotInput(rawInput);
   const events = [];
   const skipped_regions = [];
@@ -86,7 +87,14 @@ export async function runNineBrainCycle(rawInput, processors = {}) {
       throw new Error("brain processor referenced a memory outside this resident's approved memory_refs");
     }
     const event = {
-      ...cloneJson(payload),
+      event_type: payload.event_type,
+      content: cloneJson(payload.content),
+      evidence: cloneJson(payload.evidence),
+      confidence: payload.confidence,
+      uncertainty: [...payload.uncertainty],
+      related_memory_ids: [...payload.related_memory_ids],
+      ...(payload.causal_links === undefined ? {} : { causal_links: [...payload.causal_links] }),
+      ...(payload.emotional_context === undefined ? {} : { emotional_context: cloneJson(payload.emotional_context) }),
       event_id: `${input.cycle_id}:${region}`,
       resident_id: input.resident_id,
       session_id: input.session_id,

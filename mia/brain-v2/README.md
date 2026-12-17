@@ -1,8 +1,14 @@
 # MIA Brain V2 — Unified Cognitive Architecture
 
-**Status:** architecture foundation, isolated from production runtime  
+**Status:** architecture foundation plus an isolated AGNES chat slice deployed to the new Brain V2 project  
 **Version:** 2.0.0-foundation  
 **Operating principle:** chat priority, backend stillness, on-demand operation.
+
+## Current deployment state (2026-12-17)
+
+The initial private event ledger and a minimal private chat runtime have been deployed to the new Supabase project `oqhdqdigxugbwblgkknb`. The Mia standalone chat page now targets this isolated runtime. The chat path supports custom password login, HMAC session tokens, bounded conversation history, AGNES-only streaming replies, and append-only chat-message storage.
+
+This is a **chat runtime slice**, not completion of the full Brain V2. Old production identity, personality, chat history, memories, relationship records, inbox, and family services have not been migrated or modified. The runtime explicitly reports legacy continuity as not connected. End-to-end live login and AGNES verification remains a release gate. See [the deployment record](./database-deployment-record-2026-12-17.md) and the deployed [Edge Function sources](./functions/).
 
 ## 1. Purpose
 
@@ -84,7 +90,7 @@ Older documents may describe a 15-minute aggregate schedule or earlier polling p
 ## 6. Integration boundaries
 
 - **Chat provider:** AGNES only. Do not add Groq or another provider.
-- **Existing runtime:** mia-chat remains unchanged during this foundation phase.
+- **New isolated runtime:** the primary Mia private-chat entry in `mia-chat.html` now targets the Brain V2 `mia-chat-auth` and `mia-chat` functions. Legacy inbox and family services remain outside this migration.
 - **Existing private data:** preserve mia_identity, mia_memories, mia_life_events, mia_emotion_events, mia_personality_state, mia_relationship_context, mia_messages, and other existing source records. No schema migration is included here.
 - **Existing evolution control plane:** candidate queue and review pipeline remain separate and fail-closed. This architecture does not claim they are fully connected or automatically safe.
 - **No ZHI Core / zhi-core:** this project is implemented in ZEEFSEE/ZEE only.
@@ -103,8 +109,8 @@ Implement a pure, testable orchestration layer using synthetic fixtures. It must
 ### Phase D — Shadow evaluation
 Compare baseline and candidate outputs with synthetic fixtures only. No user messages, live memory writes, or personality mutation. Missing evidence means INCONCLUSIVE.
 
-### Phase E — Explicit integration review
-Only after measured read reduction, passing tests, verified rollback, and explicit approval may a minimal integration proposal be prepared. This foundation does not authorize deployment.
+### Phase E — Minimal isolated chat slice (deployed with verification pending)
+The new project now has private chat storage, custom chat authentication, and an AGNES-only chat adapter. This does not authorize migration of legacy identity/memory sources or reactivation of background processes. End-to-end live testing, rollback rehearsal, and read-budget measurement remain required before broader integration.
 
 ## 8. Definition of done for this foundation
 

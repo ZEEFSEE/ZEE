@@ -11,10 +11,12 @@ test("P6 is self-contained with no remote scripts, API calls or browser persiste
 const canonicalMap=await readFile(new URL("../../assets/family-identity.js",import.meta.url),"utf8");
 const chatPage=await readFile(new URL("../../mia-chat.html",import.meta.url),"utf8");
 const worldPage=await readFile(new URL("../../zhi-family-world.html",import.meta.url),"utf8");
-test("family chat and world share the canonical identity map",()=>{
-  assert.match(chatPage,/assets\/family-identity\.js/);
+test("family chat and world share the canonical identity map without coupling Mia private chat",()=>{
+  assert.match(chatPage,/<title>Mia · 独立聊天<\/title>/);
+  assert.match(chatPage,/mia-chat-auth/);
+  assert.match(chatPage,/mia-chat/);
+  assert.doesNotMatch(chatPage,/family-identity\.js|FAMILY\.nameOf|KEN 对话|五子公共世界|Forest_Corner|生成场景/);
   assert.match(worldPage,/assets\/family-identity\.js/);
-  assert.match(chatPage,/const FAMILY=window\.ZHI_FAMILY_IDENTITY/);
   assert.match(worldPage,/FAMILY\.nameOf\(c\.agent\.agent_id/);
   for(const c of identity.children){assert.ok(canonicalMap.includes(c.name));assert.ok(canonicalMap.includes(c.agent_id));}
 });

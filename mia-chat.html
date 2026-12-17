@@ -4,7 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#147d79">
-<meta name="description" content="Mia · 独立聊天">\n<meta name="mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-title" content="Mia">\n<link rel="manifest" href="./mia-chat.webmanifest">\n<link rel="icon" href="./mia-app-icon.svg" type="image/svg+xml">
+<meta name="description" content="Mia · 独立聊天">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mia">
+<link rel="manifest" href="./mia-chat.webmanifest">
+<link rel="icon" href="./mia-app-icon.svg" type="image/svg+xml">
 <title>Mia · 独立聊天</title>
 <style>
 :root{color-scheme:light;--bg:#f3f7f8;--panel:#fff;--line:#e3eaf0;--ink:#172033;--muted:#68758a;--accent:#147d79;--soft:#e5f5f2;--red:#b42332}
@@ -99,7 +104,8 @@ input,textarea{width:100%;border:1px solid #d9e3eb;border-radius:12px;background
   if(!res.ok||!res.body)throw new Error('HTTP '+res.status);
   const reader=res.body.getReader(),decoder=new TextDecoder();let buffer='',reply='',result=null,streamError='';
   const handle=raw=>{const line=raw.trim();if(!line.startsWith('data:'))return;const value=line.slice(5).trim();if(!value||value==='[DONE]')return;let event;try{event=JSON.parse(value)}catch{return;}if(event.type==='delta'&&typeof event.content==='string'){reply+=event.content;onDelta(reply);}else if(event.type==='done'&&event.data)result=event.data;else if(event.type==='error')streamError=event.error||'Mia 回复中断。';};
-  try{while(true){const {value,done}=await reader.read();if(done)break;buffer+=decoder.decode(value,{stream:true});const rows=buffer.split(/\r?\n/);buffer=rows.pop()||'';for(const row of rows)handle(row);}buffer+=decoder.decode();if(buffer)handle(buffer);}
+  try{while(true){const {value,done}=await reader.read();if(done)break;buffer+=decoder.decode(value,{stream:true});const rows=buffer.split(/\r?
+/);buffer=rows.pop()||'';for(const row of rows)handle(row);}buffer+=decoder.decode();if(buffer)handle(buffer);}
   catch(e){throw new Error(reply?'Mia 回复连接中断，尚未确认完整回复已保存。':(e.message||'Mia 回复连接中断。'));}
   if(streamError)throw new Error(streamError);if(!result?.ok)throw new Error(reply?'Mia 回复未完成保存，请刷新历史确认。':'Mia 流式回复未完成。');
   return {...result,reply:result.reply||reply};
@@ -150,7 +156,9 @@ input,textarea{width:100%;border:1px solid #d9e3eb;border-radius:12px;background
    pendingClientRequestId=null;pendingClientMessage='';addBubble('assistant',data.reply,data.assistant_message?.created_at||new Date().toISOString());
    lastAssistantReplyAt=Date.now();status(data.chat_saved?'Mia 已回复，对话已保存。旧生产记忆与人格快照尚未接入。':'Mia 已回复，但聊天保存状态未确认。',data.chat_saved?'good':'error');
   }catch(err){
-   if(streamedReply)pending.textContent=streamedReply+'\n\n（连接中断，尚未确认完整回复已保存；请刷新记录核对。）';else pending.remove();
+   if(streamedReply)pending.textContent=streamedReply+'
+
+（连接中断，尚未确认完整回复已保存；请刷新记录核对。）';else pending.remove();
    if(message&&!$('message').value)$('message').value=message;status(err.message||String(err),'error');
   }finally{busy=false;$('send').disabled=!token;$('message').disabled=!token;$('message').focus();$('log').scrollTop=$('log').scrollHeight;}
  });

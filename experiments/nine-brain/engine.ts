@@ -92,7 +92,12 @@ function assertInput(input: CognitiveInput): void {
   if (!Number.isFinite(Date.parse(input.timestamp))) {
     throw new Error("timestamp must be a valid ISO date-time");
   }
-  if (!Array.isArray(input.memory_refs)) throw new Error("memory_refs must be an array");
+  if (!Array.isArray(input.memory_refs) || input.memory_refs.some((id) => typeof id !== "string" || !id.trim())) {
+    throw new Error("memory_refs must contain only non-empty string IDs");
+  }
+  if (new Set(input.memory_refs).size !== input.memory_refs.length) {
+    throw new Error("memory_refs must not contain duplicate IDs");
+  }
 }
 
 function assertProcessorOutput(
@@ -111,6 +116,10 @@ function assertProcessorOutput(
   if (!Array.isArray(value.evidence) || !Array.isArray(value.uncertainty) ||
       !Array.isArray(value.related_memory_ids)) {
     throw new Error("evidence, uncertainty and related_memory_ids must be arrays");
+  }
+  if (value.uncertainty.some((item) => typeof item !== "string") ||
+      value.related_memory_ids.some((item) => typeof item !== "string")) {
+    throw new Error("uncertainty and related_memory_ids must contain strings");
   }
   if (value.evidence.some((item) => !item || typeof item.kind !== "string" || typeof item.reference !== "string")) {
     throw new Error("each evidence item requires kind and reference strings");
@@ -146,6 +155,10 @@ export async function runNineBrainCycle(
     });
     assertProcessorOutput(payload);
     if (payload === null) continue;
+    const allowedMemoryIds = new Set(input.memory_refs);
+    if (payload.related_memory_ids.some((id) => !allowedMemoryIds.has(id))) {
+      throw new Error("brain processor referenced a memory outside this resident's approved memory_refs");
+    }
 
     // Enforce identity, provenance, privacy and append-only semantics at the boundary.
     events.push({

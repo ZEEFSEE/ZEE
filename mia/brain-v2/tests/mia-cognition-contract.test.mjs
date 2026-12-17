@@ -38,6 +38,14 @@ test("the cognitive layer preserves AGNES-only chat and existing storage contrac
   assert.doesNotMatch(source, /groq|openrouter/i);
 });
 
+test("normal chat reads only the 20-message model context while preserving UI and duplicate recovery", () => {
+  assert.match(source, /const MODEL_CONTEXT_HISTORY_LIMIT = 20/);
+  assert.match(source, /userAppend\?\.duplicate \? DUPLICATE_RECOVERY_HISTORY_LIMIT : MODEL_CONTEXT_HISTORY_LIMIT/);
+  assert.match(source, /const DUPLICATE_RECOVERY_HISTORY_LIMIT = 100/);
+  assert.match(source, /const UI_HISTORY_LIMIT = 100/);
+  assert.match(source, /loadHistory\(UI_HISTORY_LIMIT, requestedSession\)/);
+});
+
 test("Mia Brain V2 starts a separate idempotent genesis history", () => {
   assert.match(source, /mia_chat_start_genesis/);
   assert.match(migration, /history_epoch/);

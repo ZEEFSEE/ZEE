@@ -43,33 +43,40 @@ grant select, insert on mia_brain.chat_messages to service_role;
 revoke update, delete, truncate, references, trigger on mia_brain.chat_messages from service_role;
 revoke delete, truncate, references, trigger on mia_brain.chat_sessions from service_role;
 
-create or replace function public.mia_chat_history(p_owner_id text, p_limit integer default 100)
+create or replace function public.mia_chat_history(
+  p_owner_id text,
+  p_limit integer default 100,
+  p_session_id uuid default null
+)
 returns jsonb
 language sql
 security invoker
 set search_path = ''
-as $$
-  with latest as (
+as $
+  with selected as (
     select s.session_id
     from mia_brain.chat_sessions s
     where s.owner_id = p_owner_id
-    order by s.last_message_at desc, s.created_at desc
+      and (p_session_id is null or s.session_id = p_session_id)
+    order by
+      case when p_session_id is null then s.last_message_at end desc,
+      case when p_session_id is null then s.created_at end desc
     limit 1
   ), rows as (
     select m.id, m.role, m.content, m.created_at, m.sequence_no, m.metadata, m.client_request_id
     from mia_brain.chat_messages m
-    join latest l on l.session_id = m.session_id
+    join selected s on s.session_id = m.session_id
     where m.owner_id = p_owner_id
     order by m.sequence_no desc
     limit greatest(1, least(coalesce(p_limit,100),200))
   )
   select jsonb_build_object(
-    'session_id', (select session_id from latest),
+    'session_id', (select session_id from selected),
     'messages', coalesce((
       select jsonb_agg(to_jsonb(rows) order by rows.sequence_no asc) from rows
     ), '[]'::jsonb)
   );
-$$;
+$;
 
 create or replace function public.mia_chat_create_session(p_owner_id text)
 returns uuid
@@ -168,6 +175,41 @@ $$;
 revoke all on function public.mia_chat_history(text,integer) from public, anon, authenticated;
 revoke all on function public.mia_chat_create_session(text) from public, anon, authenticated;
 revoke all on function public.mia_chat_append_message(text,uuid,text,text,text) from public, anon, authenticated;
-grant execute on function public.mia_chat_history(text,integer) to service_role;
+grant execute on function public.mia_chat_history(text,integer,uuid) to service_role;
 grant execute on function public.mia_chat_create_session(text) to service_role;
 grant execute on function public.mia_chat_append_message(text,uuid,text,text,text) to service_role;
+
+
+-- Genesis boundary: idempotently create one fresh Mia Brain V2 history session.
+create or replace function public.mia_chat_start_genesis(p_owner_id text)
+returns uuid
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  v_session_id uuid;
+  v_epoch constant text := 'mia-brain-v2-genesis-2026-12-17';
+begin
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_owner_id || ':' || v_epoch, 0));
+  select s.session_id into v_session_id
+  from mia_brain.chat_sessions s
+  where s.owner_id = p_owner_id
+    and s.metadata->>'history_epoch' = v_epoch
+  order by s.created_at asc
+  limit 1;
+  if v_session_id is null then
+    insert into mia_brain.chat_sessions(owner_id, metadata)
+    values (p_owner_id, jsonb_build_object(
+      'history_epoch', v_epoch,
+      'genesis_label', 'Mia Brain V2 Genesis',
+      'genesis_date', '2026-12-17',
+      'legacy_history_policy', 'preserved_separate_not_loaded'
+    ))
+    returning session_id into v_session_id;
+  end if;
+  return v_session_id;
+end;
+$$;
+revoke all on function public.mia_chat_start_genesis(text) from public, anon, authenticated;
+grant execute on function public.mia_chat_start_genesis(text) to service_role;

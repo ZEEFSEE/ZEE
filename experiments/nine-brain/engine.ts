@@ -89,7 +89,7 @@ function assertInput(input: CognitiveInput): void {
     throw new Error("unsupported privacy scope");
   }
   if (!input.message.trim()) throw new Error("message is required");
-  if (!/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$/.test(input.timestamp) || !Number.isFinite(Date.parse(input.timestamp))) {
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:[.]\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(input.timestamp) || !Number.isFinite(Date.parse(input.timestamp))) {
     throw new Error("timestamp must be a valid ISO date-time");
   }
   if (!Array.isArray(input.memory_refs) || input.memory_refs.some((id) => typeof id !== "string" || !id.trim())) {

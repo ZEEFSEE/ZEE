@@ -25,14 +25,14 @@
   - `mia_chat_create_session`
   - `mia_chat_append_message`
 - RPCs access only the private `mia_brain` tables. The private schema is not exposed to browser clients.
-- Synthetic verification executed as `service_role`: create session, append message, and read history succeeded; transaction rolled back.
+- Synthetic verification executed as `service_role`: create session, append message, and read history succeeded; transaction rolled back. History exposes opaque request IDs to support idempotent retry recovery.
 - Final synthetic data counts: sessions **0**, messages **0**.
 - RLS, grants, and trigger checks verified: no public grants, no message UPDATE/DELETE grants, no user triggers.
 
 ## 3. Edge Functions
 
 - `mia-chat-auth`: ACTIVE, version 1, `verify_jwt=false`; validates the configured chat password and issues a 12-hour HMAC-signed token.
-- `mia-chat`: ACTIVE, version 1, `verify_jwt=false`; validates the custom token, supports `history` and `send`, stores chat messages, and calls AGNES only.
+- `mia-chat`: ACTIVE, version 2, `verify_jwt=false`; validates the custom token, supports `history` and `send`, stores chat messages, and calls AGNES only.
 - Both functions restrict browser CORS to `https://zeefsee.github.io`.
 - AGNES endpoint: `https://apihub.agnes-ai.com/v1/chat/completions`.
 - Default model retained from the prior Mia configuration: `agnes-3.0-flash`.
@@ -47,7 +47,7 @@
 - Session ID and per-turn idempotency ID are passed to the chat function.
 - UI copy distinguishes saved chat history from long-term memory; it does not claim old memories were migrated.
 - Legacy inbox and family endpoints have not been migrated. The new page does not send the new chat token to the old project's inbox/family endpoints; those optional modules remain unavailable until separately migrated.
-- GitHub Pages deployment workflow for the latest frontend commit was still pending at the time of this record; verify its final result before declaring the page update live.
+- GitHub Pages workflow run 1628 completed successfully (deploy job success) for the latest frontend commit `7c7a90c7f3a0fc754ae3d8715720905309d86e82`.
 
 ## 5. Explicit non-goals and remaining gates
 

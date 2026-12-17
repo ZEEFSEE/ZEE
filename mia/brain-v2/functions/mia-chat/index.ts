@@ -95,7 +95,11 @@ async function rpc(name: string, args: Record<string, unknown>) {
   if (!response.ok) throw new Error("chat_storage_request_failed_" + response.status);
   return await response.json();
 }
-async function loadHistory(limit = 100, sessionId?: string) {
+const MODEL_CONTEXT_HISTORY_LIMIT = 20;
+const DUPLICATE_RECOVERY_HISTORY_LIMIT = 100;
+const UI_HISTORY_LIMIT = 100;
+
+async function loadHistory(limit = MODEL_CONTEXT_HISTORY_LIMIT, sessionId?: string) {
   return await rpc("mia_chat_history", {
     p_owner_id: OWNER_ID, p_limit: limit, p_session_id: sessionId || null,
   });
@@ -114,7 +118,10 @@ async function handleAgnes(body: Record<string, unknown>, sessionId: string, cli
     p_owner_id: OWNER_ID, p_session_id: sessionId, p_role: "user",
     p_content: body.message, p_client_request_id: clientRequestId,
   });
-  const history = await loadHistory(100, sessionId);
+  const history = await loadHistory(
+    userAppend?.duplicate ? DUPLICATE_RECOVERY_HISTORY_LIMIT : MODEL_CONTEXT_HISTORY_LIMIT,
+    sessionId,
+  );
   const messages = Array.isArray(history?.messages) ? history.messages : [];
   if (userAppend?.duplicate) {
     const savedAssistant = messages.find((m: any) =>
@@ -223,7 +230,7 @@ Deno.serve(async (req: Request) => {
     }
     if (action === "history") {
       const requestedSession = typeof body.session_id === "string" ? body.session_id : undefined;
-      const data = await loadHistory(100, requestedSession);
+      const data = await loadHistory(UI_HISTORY_LIMIT, requestedSession);
       return json({
         ok: true, identity: { name: "Mia" },
         session_id: data?.session_id || null,

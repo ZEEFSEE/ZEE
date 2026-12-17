@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { BRAIN_REGIONS, runNineBrainCycle } from "./engine.mjs";
 
 const base = (overrides = {}) => ({
-  cycle_id: "cycle-uuid-001",
+  cycle_id: "00000000-0000-4000-8000-000000000001",
   resident_id: "mia",
   session_id: "session-001",
   source: "synthetic_test",
@@ -63,7 +63,7 @@ test("isolates memory references across two residents", async () => {
     return null;
   }};
   await runNineBrainCycle(base({ resident_id: "mia", memory_refs: ["mia-only"] }), { perception: capture });
-  await runNineBrainCycle(base({ cycle_id: "cycle-uuid-002", resident_id: "ken", memory_refs: ["ken-only"] }), { perception: capture });
+  await runNineBrainCycle(base({ cycle_id: "00000000-0000-4000-8000-000000000002", resident_id: "ken", memory_refs: ["ken-only"] }), { perception: capture });
   assert.deepEqual(seen, [
     { resident: "mia", refs: ["mia-only"] },
     { resident: "ken", refs: ["ken-only"] }
@@ -112,7 +112,7 @@ test("keeps all seven synthetic residents in separate memory scopes", async () =
   }};
   for (const resident of residents) {
     await runNineBrainCycle(base({
-      cycle_id: `cycle-${resident}`,
+      cycle_id: `00000000-0000-4000-8000-${String(residents.indexOf(resident) + 1).padStart(12, "0")}`,
       resident_id: `synthetic-${resident.toLowerCase()}`,
       memory_refs: [`private-memory-${resident.toLowerCase()}`]
     }), { perception: capture });
@@ -195,4 +195,8 @@ test("prevents a later brain from mutating prior brain events", async () => {
 test("rejects malformed processor registries", async () => {
   await assert.rejects(runNineBrainCycle(base(), null), /processors must be an object/);
   await assert.rejects(runNineBrainCycle(base(), []), /processors must be an object/);
+});
+
+test("rejects non-UUID cognitive cycle identifiers", async () => {
+  await assert.rejects(runNineBrainCycle(base({ cycle_id: "cycle-001" }), {}), /valid UUID/);
 });

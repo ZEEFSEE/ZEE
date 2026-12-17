@@ -1,5 +1,7 @@
 -- MIA Brain V2 — proposed isolated foundation migration
--- REVIEW ONLY. This file has NOT been applied to Supabase.
+-- APPLIED to the isolated MIA Brain V2 target on 2026-12-17.
+-- Deployment verified: schema/table exist, RLS enabled, service_role SELECT/INSERT only.
+-- Synthetic idempotency test passed and rolled back; production table remains empty.
 -- Target project: oqhdqdigxugbwblgkknb
 -- No production identity/memory import, public API, cron, trigger, or Realtime wiring.
 

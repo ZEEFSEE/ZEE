@@ -47,6 +47,8 @@ export interface CognitiveEvent {
 }
 
 export interface CognitiveInput {
+  /** Unique host-generated UUID for this cognitive cycle. */
+  cycle_id: string;
   resident_id: string;
   session_id: string;
   source: EventSource;
@@ -77,8 +79,14 @@ export interface CycleResult {
 }
 
 function assertInput(input: CognitiveInput): void {
-  if (!input.resident_id.trim() || !input.session_id.trim()) {
-    throw new Error("resident_id and session_id are required");
+  if (!input.cycle_id.trim() || !input.resident_id.trim() || !input.session_id.trim()) {
+    throw new Error("cycle_id, resident_id and session_id are required");
+  }
+  if (!["chat", "user_supplied", "approved_context", "synthetic_test"].includes(input.source)) {
+    throw new Error("unsupported event source");
+  }
+  if (!["private", "family", "world_public"].includes(input.privacy_scope)) {
+    throw new Error("unsupported privacy scope");
   }
   if (!input.message.trim()) throw new Error("message is required");
   if (!Number.isFinite(Date.parse(input.timestamp))) {
@@ -94,21 +102,27 @@ function assertProcessorOutput(
   if (!value || typeof value !== "object" || Array.isArray(value.content)) {
     throw new Error("brain processor returned an invalid event payload");
   }
-  if (!value.content || typeof value.content !== "object") {
+  if (!value.event_type || typeof value.event_type !== "string") {
+    throw new Error("event_type is required");
+  }
+  if (!value.content || typeof value.content !== "object" || Array.isArray(value.content)) {
     throw new Error("event content must be an object");
   }
   if (!Array.isArray(value.evidence) || !Array.isArray(value.uncertainty) ||
       !Array.isArray(value.related_memory_ids)) {
     throw new Error("evidence, uncertainty and related_memory_ids must be arrays");
   }
+  if (value.evidence.some((item) => !item || typeof item.kind !== "string" || typeof item.reference !== "string")) {
+    throw new Error("each evidence item requires kind and reference strings");
+  }
   if (!Number.isFinite(value.confidence) || value.confidence < 0 || value.confidence > 1) {
     throw new Error("confidence must be between 0 and 1");
   }
 }
 
-function createEventId(region: BrainRegion, index: number, timestamp: string): string {
-  // Deterministic within a cycle; a host may replace IDs before persistence.
-  return `${region}:${Date.parse(timestamp)}:${index}`;
+function createEventId(cycleId: string, region: BrainRegion): string {
+  // cycle_id must be a host-generated UUID, unique across all cognitive cycles.
+  return `${cycleId}:${region}`;
 }
 
 export async function runNineBrainCycle(
@@ -136,7 +150,7 @@ export async function runNineBrainCycle(
     // Enforce identity, provenance, privacy and append-only semantics at the boundary.
     events.push({
       ...payload,
-      event_id: createEventId(region, events.length, input.timestamp),
+      event_id: createEventId(input.cycle_id, region),
       resident_id: input.resident_id,
       session_id: input.session_id,
       brain_region: region,

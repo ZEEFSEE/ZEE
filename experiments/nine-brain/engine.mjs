@@ -36,7 +36,7 @@ function assertInput(input) {
   if (!SOURCES.has(input.source)) throw new Error("unsupported event source");
   if (!SCOPES.has(input.privacy_scope)) throw new Error("unsupported privacy scope");
   if (typeof input.message !== "string" || !input.message.trim()) throw new Error("message is required");
-  if (typeof input.timestamp !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(input.timestamp) || !Number.isFinite(Date.parse(input.timestamp))) {
+  if (typeof input.timestamp !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:[.]\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(input.timestamp) || !Number.isFinite(Date.parse(input.timestamp))) {
     throw new Error("timestamp must be a valid ISO date-time");
   }
   if (!Array.isArray(input.memory_refs) ||

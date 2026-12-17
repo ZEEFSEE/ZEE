@@ -94,3 +94,19 @@ The governing rule remains **chat priority; backend stillness; on-demand operati
 - The deployed database function was updated in place and invoked once; verification found exactly one matching event.
 - No chat message was added; chat history remains empty until the user starts a conversation.
 - No background tasks, triggers, polling, or extra model calls were introduced.
+
+
+## 10. On-demand chat read-budget optimization — deployed
+
+- Deployed `mia-chat` Edge Function version **5** to the isolated Brain V2 project `oqhdqdigxugbwblgkknb`.
+- Source: `mia/brain-v2/functions/mia-chat/index.ts` from branch `mia-brain-v2-foundation`, commit `e2b06d6c49ce889d68b77cfea5f12176ae6f3695`.
+- Normal user turns now request at most **20** messages from the active session for model context (previous cap: 100).
+- Duplicate-request recovery retains a 100-message cap so persisted assistant replies can still be recovered safely.
+- User-visible history retrieval retains its 100-message cap; this optimization does not truncate the chat-history UI contract.
+- Existing one-message session lookup, request idempotency, AGNES-only streaming, HMAC custom-token validation, and message persistence are unchanged.
+- Verified deployed function is ACTIVE, version 5, custom JWT verification remains disabled at the Supabase gateway because the function validates its own HMAC token, and deployed source contains the 20/100/100 limits.
+- GitHub Actions synthetic contract workflow passed for source commit `e2b06d6c49ce889d68b77cfea5f12176ae6f3695` (run 62).
+- Post-deploy database counts at verification: 2 chat sessions, 40 chat messages, 1 cognitive event. No data was deleted or rewritten.
+- This is a source-level read-cap reduction, not yet a measured percentage reduction in actual database bytes or Supabase Log Query. Measure real request bytes and logs during user-initiated chats before claiming an observed production savings.
+- No cron, polling, heartbeat, background worker, extra model call, memory import, or old production-data mutation was introduced.
+- Live login and real AGNES end-to-end verification remain pending.

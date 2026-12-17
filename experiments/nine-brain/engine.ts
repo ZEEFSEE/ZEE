@@ -98,6 +98,9 @@ function assertInput(input: CognitiveInput): void {
   if (new Set(input.memory_refs).size !== input.memory_refs.length) {
     throw new Error("memory_refs must not contain duplicate IDs");
   }
+  if (new Set(input.memory_refs).size !== input.memory_refs.length) {
+    throw new Error("memory_refs must not contain duplicate IDs");
+  }
 }
 
 function assertProcessorOutput(
@@ -129,6 +132,26 @@ function assertProcessorOutput(
   }
 }
 
+function cloneJson<T>(value: T): T {
+  return value === undefined ? value : JSON.parse(JSON.stringify(value)) as T;
+}
+
+function deepFreeze<T>(value: T): T {
+  if (value && typeof value === "object" && !Object.isFrozen(value)) {
+    Object.freeze(value);
+    for (const child of Object.values(value as Record<string, unknown>)) deepFreeze(child);
+  }
+  return value;
+}
+
+function snapshotInput(input: CognitiveInput): Readonly<CognitiveInput> {
+  return deepFreeze({
+    ...input,
+    memory_refs: [...input.memory_refs],
+    context: cloneJson(input.context ?? {}),
+  });
+}
+
 function createEventId(cycleId: string, region: BrainRegion): string {
   // cycle_id must be a host-generated UUID, unique across all cognitive cycles.
   return `${cycleId}:${region}`;
@@ -139,7 +162,9 @@ export async function runNineBrainCycle(
   processors: BrainProcessors,
 ): Promise<CycleResult> {
   assertInput(input);
+  const safeInput = snapshotInput(input);
   const events: CognitiveEvent[] = [];
+  const allowedMemoryIds = new Set(safeInput.memory_refs);
   const skipped_regions: BrainRegion[] = [];
 
   for (const region of BRAIN_REGIONS) {
@@ -150,8 +175,8 @@ export async function runNineBrainCycle(
     }
 
     const payload = await processor.process({
-      input,
-      prior_events: events,
+      input: safeInput,
+      prior_events: deepFreeze([...events]),
     });
     assertProcessorOutput(payload);
     if (payload === null) continue;
@@ -161,18 +186,18 @@ export async function runNineBrainCycle(
     }
 
     // Enforce identity, provenance, privacy and append-only semantics at the boundary.
-    events.push({
+    events.push(deepFreeze({
       ...payload,
-      event_id: createEventId(input.cycle_id, region),
-      resident_id: input.resident_id,
-      session_id: input.session_id,
+      event_id: createEventId(safeInput.cycle_id, region),
+      resident_id: safeInput.resident_id,
+      session_id: safeInput.session_id,
       brain_region: region,
-      source: input.source,
-      timestamp: input.timestamp,
-      privacy_scope: input.privacy_scope,
+      source: safeInput.source,
+      timestamp: safeInput.timestamp,
+      privacy_scope: safeInput.privacy_scope,
       write_mode: "append_only",
-    });
+    }));
   }
 
-  return { events, skipped_regions };
+  return deepFreeze({ events, skipped_regions });
 }

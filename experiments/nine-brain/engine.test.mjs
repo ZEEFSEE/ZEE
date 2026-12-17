@@ -166,3 +166,33 @@ test("rejects malformed evidence records", async () => {
     /evidence item/
   );
 });
+
+test("strips unrecognized fields from processor payloads", async () => {
+  const result = await runNineBrainCycle(base(), {
+    perception: processor({ resident_id: "forged", hidden_admin_flag: true })
+  });
+  assert.equal(result.events[0].resident_id, "mia");
+  assert.equal("hidden_admin_flag" in result.events[0], false);
+});
+
+test("requires a full ISO date-time rather than a date-only string", async () => {
+  await assert.rejects(runNineBrainCycle(base({ timestamp: "2026-12-17" }), {}), /timestamp/);
+});
+
+test("prevents a later brain from mutating prior brain events", async () => {
+  const mutator = { process: async ({ prior_events }) => {
+    assert.equal(prior_events.length, 1);
+    assert.throws(() => { prior_events[0].content.ok = false; }, TypeError);
+    return null;
+  }};
+  const result = await runNineBrainCycle(base(), {
+    perception: processor(),
+    world_model: mutator
+  });
+  assert.equal(result.events[0].content.ok, true);
+});
+
+test("rejects malformed processor registries", async () => {
+  await assert.rejects(runNineBrainCycle(base(), null), /processors must be an object/);
+  await assert.rejects(runNineBrainCycle(base(), []), /processors must be an object/);
+});

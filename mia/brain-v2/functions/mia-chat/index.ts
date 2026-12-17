@@ -95,8 +95,10 @@ async function rpc(name: string, args: Record<string, unknown>) {
   if (!response.ok) throw new Error("chat_storage_request_failed_" + response.status);
   return await response.json();
 }
-async function loadHistory(limit = 100) {
-  return await rpc("mia_chat_history", { p_owner_id: OWNER_ID, p_limit: limit });
+async function loadHistory(limit = 100, sessionId?: string) {
+  return await rpc("mia_chat_history", {
+    p_owner_id: OWNER_ID, p_limit: limit, p_session_id: sessionId || null,
+  });
 }
 function sseEvent(type: string, data: unknown) {
   return "data: " + JSON.stringify(type === "done" ? { type, data } : { type, ...data as object }) + "\n\n";
@@ -112,7 +114,7 @@ async function handleAgnes(body: Record<string, unknown>, sessionId: string, cli
     p_owner_id: OWNER_ID, p_session_id: sessionId, p_role: "user",
     p_content: body.message, p_client_request_id: clientRequestId,
   });
-  const history = await loadHistory(100);
+  const history = await loadHistory(100, sessionId);
   const messages = Array.isArray(history?.messages) ? history.messages : [];
   if (userAppend?.duplicate) {
     const savedAssistant = messages.find((m: any) =>
@@ -212,8 +214,16 @@ Deno.serve(async (req: Request) => {
   try {
     const body = await req.json().catch(() => ({}));
     const action = String(body.action || "");
+    if (action === "genesis") {
+      const sessionId = await rpc("mia_chat_start_genesis", { p_owner_id: OWNER_ID });
+      return json({
+        ok: true, session_id: sessionId,
+        genesis: { label: "Mia Brain V2 Genesis", date: "2026-12-17", legacy_history: "preserved_separate_not_loaded" },
+      });
+    }
     if (action === "history") {
-      const data = await loadHistory(100);
+      const requestedSession = typeof body.session_id === "string" ? body.session_id : undefined;
+      const data = await loadHistory(100, requestedSession);
       return json({
         ok: true, identity: { name: "Mia" },
         session_id: data?.session_id || null,

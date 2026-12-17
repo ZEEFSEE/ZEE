@@ -148,7 +148,7 @@ as $$
       select jsonb_agg(to_jsonb(r) - 'created_at' order by r.created_at desc)
       from (
         select relationship_fact_id, subject_resident_id, relation_type,
-               object_resident_id, fact_text, provenance_class, evidence_refs, confidence
+               object_resident_id, fact_text, provenance_class, evidence_refs, confidence, created_at
         from mia_brain.relationship_facts
         where subject_resident_id = p_resident_id and status = 'approved'
         order by created_at desc

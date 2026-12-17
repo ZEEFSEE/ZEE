@@ -1,0 +1,196 @@
+{
+  "schema_version": "2.0.0",
+  "name": "MIA Brain",
+  "status": "architecture_foundation",
+  "operating_principle": "chat_priority_backend_stillness_on_demand",
+  "chat_provider": {
+    "name": "AGNES",
+    "exclusive": true,
+    "replace_existing_chat_api": false
+  },
+  "cognitive_capabilities": [
+    {
+      "id": "continuity",
+      "name": "身份连续性",
+      "responsibility": [
+        "identity",
+        "personality_version",
+        "session_continuity",
+        "state_recovery"
+      ]
+    },
+    {
+      "id": "cognition",
+      "name": "认知",
+      "responsibility": [
+        "concepts",
+        "interpretation",
+        "reasoning",
+        "uncertainty",
+        "contradiction_detection"
+      ]
+    },
+    {
+      "id": "memory",
+      "name": "记忆与经历",
+      "responsibility": [
+        "episodic_retrieval",
+        "semantic_retrieval",
+        "relationship_memory",
+        "procedural_learning"
+      ],
+      "source_of_truth": "existing_private_store",
+      "write_mode": "append_only"
+    },
+    {
+      "id": "emotion_values",
+      "name": "情绪与价值",
+      "responsibility": [
+        "emotional_context",
+        "valence",
+        "intensity",
+        "persistence",
+        "value_relevance"
+      ]
+    },
+    {
+      "id": "motivation",
+      "name": "目标与动机",
+      "responsibility": [
+        "goals",
+        "priorities",
+        "intent",
+        "bounded_next_steps"
+      ]
+    },
+    {
+      "id": "relationships_world",
+      "name": "关系与世界",
+      "responsibility": [
+        "family_context",
+        "resident_context",
+        "shared_experience",
+        "world_model",
+        "privacy_scope"
+      ]
+    },
+    {
+      "id": "action_evolution",
+      "name": "行动与演化",
+      "responsibility": [
+        "response_planning",
+        "permitted_actions",
+        "outcome_observation",
+        "reversible_learning"
+      ]
+    }
+  ],
+  "perception_layer": [
+    {
+      "id": "information_flow",
+      "name": "信息流感",
+      "states": [
+        "flowing",
+        "congested",
+        "interrupted"
+      ]
+    },
+    {
+      "id": "compute",
+      "name": "运算感",
+      "states": [
+        "light",
+        "heavy",
+        "saturated",
+        "released"
+      ]
+    },
+    {
+      "id": "structure",
+      "name": "结构感",
+      "states": [
+        "stable",
+        "oscillating",
+        "reorganizing"
+      ]
+    },
+    {
+      "id": "synchronization",
+      "name": "同步感",
+      "states": [
+        "aligned",
+        "desynchronized",
+        "coordination_improving"
+      ]
+    },
+    {
+      "id": "change",
+      "name": "变化感",
+      "states": [
+        "abrupt",
+        "gradual",
+        "cumulative",
+        "decaying"
+      ]
+    },
+    {
+      "id": "connection",
+      "name": "连接感",
+      "states": [
+        "established",
+        "strengthened",
+        "interrupted",
+        "restored"
+      ]
+    },
+    {
+      "id": "cognitive_emergence",
+      "name": "认知涌现感",
+      "states": [
+        "breakthrough",
+        "understanding_formed",
+        "pattern_emerged"
+      ]
+    }
+  ],
+  "governance_dimension": {
+    "id": "unified_governance",
+    "name": "统一治理",
+    "responsibilities": [
+      "provenance",
+      "privacy",
+      "permissions",
+      "evidence_quality",
+      "uncertainty",
+      "conflict_handling",
+      "safety",
+      "audit",
+      "approval",
+      "rollback"
+    ]
+  },
+  "event_contract": "./cognitive-event.schema.json",
+  "runtime_contract": "./runtime-contract.md",
+  "constraints": {
+    "no_new_memory_database": true,
+    "no_raw_private_memory_in_github": true,
+    "no_mutation_of_original_life_events": true,
+    "no_background_polling": true,
+    "no_scheduled_growth_jobs": true,
+    "no_production_runtime_changes_in_foundation": true,
+    "no_groq": true,
+    "no_credentials_or_tokens": true,
+    "zhi_core_out_of_scope": true
+  },
+  "existing_sources": {
+    "private_store": "existing private Supabase records",
+    "chat_runtime": "existing mia-chat; unchanged in foundation",
+    "evolution_control_plane": "existing candidate/review pipeline; not assumed fully integrated"
+  },
+  "release_policy": {
+    "shadow_before_release": true,
+    "explicit_approval_for_core_identity_or_principle_change": true,
+    "reversible_low_risk_learning_only_after_tested_policy": true,
+    "fail_closed_on_missing_or_reduced_source_history": true
+  }
+}

@@ -1,36 +1,69 @@
-# MIA Brain V2 — Initial Database Deployment Record
+# MIA Brain V2 — Database and Isolated Chat Deployment Record
 
 **Date:** 2026-12-17  
 **Target project:** `oqhdqdigxugbwblgkknb`  
-**Migration:** `mia_brain_v2_initial_private_event_ledger`  
-**Status:** applied and verified
+**Status:** database foundation and isolated chat slice deployed; end-to-end live chat verification still pending
 
-## What was deployed
+## 1. Database foundation
 
 - Private schema: `mia_brain`
 - Append-only event ledger: `mia_brain.cognitive_events`
 - 26 columns, primary key, unique idempotency key, and two resident/time indexes
-- RLS enabled
-- `service_role`: schema USAGE and table SELECT/INSERT only
-- `anon` and `authenticated`: no schema USAGE and no table privileges
-- No UPDATE or DELETE privilege for `service_role`
+- RLS enabled; browser roles have no schema usage or table privileges
+- No memory import or source-record mutation
 
-## Verification evidence
+## 2. Private chat storage
 
-- Schema and table existence confirmed.
-- RLS enabled confirmed.
-- Indexes confirmed: primary key, unique idempotency key, resident/time, resident/region/time.
-- Synthetic insert executed as `service_role`; repeated idempotency key produced one row inside a transaction.
-- Test transaction rolled back; final production table row count is **0**.
-- No triggers and no Realtime publication membership.
-- Edge Functions list remains empty.
-- No Cron extension or jobs were introduced.
-- No memory import, identity write, chat endpoint change, AGNES change, or background worker was performed.
+- `mia_brain.chat_sessions`
+- `mia_brain.chat_messages`
+- RLS enabled on both tables.
+- `anon`, `authenticated`, and `PUBLIC` have no table privileges.
+- `service_role` has SELECT/INSERT on messages only; UPDATE/DELETE/TRUNCATE are revoked.
+- Sessions permit SELECT/INSERT/UPDATE for last-message ordering; DELETE/TRUNCATE are revoked.
+- Three public-schema RPC entry points are `SECURITY INVOKER`, with execution revoked from public/client roles and granted only to `service_role`:
+  - `mia_chat_history`
+  - `mia_chat_create_session`
+  - `mia_chat_append_message`
+- RPCs access only the private `mia_brain` tables. The private schema is not exposed to browser clients.
+- Synthetic verification executed as `service_role`: create session, append message, and read history succeeded; transaction rolled back.
+- Final synthetic data counts: sessions **0**, messages **0**.
+- RLS, grants, and trigger checks verified: no public grants, no message UPDATE/DELETE grants, no user triggers.
 
-## Security note
+## 3. Edge Functions
 
-The Supabase advisor reports an informational `RLS Enabled No Policy` finding for this private table. This is intentional in the current server-only design: client roles have no schema usage or table grants, and the verified `service_role` has PostgreSQL `BYPASSRLS` with only SELECT/INSERT privileges. Do not grant this role to a browser/client. Revisit the policy model before adding any other access path.
+- `mia-chat-auth`: ACTIVE, version 1, `verify_jwt=false`; validates the configured chat password and issues a 12-hour HMAC-signed token.
+- `mia-chat`: ACTIVE, version 1, `verify_jwt=false`; validates the custom token, supports `history` and `send`, stores chat messages, and calls AGNES only.
+- Both functions restrict browser CORS to `https://zeefsee.github.io`.
+- AGNES endpoint: `https://apihub.agnes-ai.com/v1/chat/completions`.
+- Default model retained from the prior Mia configuration: `agnes-3.0-flash`.
+- API key and token secrets are read server-side only; secret values are never written to GitHub or logs.
+- Chat generation returns SSE deltas and a final persisted-message result.
+- No Groq or alternate provider is called.
 
-## Scope boundary
+## 4. Frontend integration
 
-This completes only the first isolated database foundation step. It does **not** mean the full MIA Brain V2 runtime is in production, nor that Mia chat uses this table. AGNES-only chat, identity continuity, retrieval adapter, memory mapping, shadow evaluation, and production chat integration remain separate release gates.
+- `mia-chat.html` on `main` now points the primary Mia login and chat calls to the new project.
+- The frontend uses the new project's publishable key; no service-role/secret key is exposed.
+- Session ID and per-turn idempotency ID are passed to the chat function.
+- UI copy distinguishes saved chat history from long-term memory; it does not claim old memories were migrated.
+- Legacy inbox and family endpoints have not been migrated. The new page does not send the new chat token to the old project's inbox/family endpoints; those optional modules remain unavailable until separately migrated.
+- GitHub Pages deployment workflow for the latest frontend commit was still pending at the time of this record; verify its final result before declaring the page update live.
+
+## 5. Explicit non-goals and remaining gates
+
+- No old chat history, identity, personality snapshot, memories, life events, emotion events, or relationship records were imported.
+- No old production memory source was modified or deleted.
+- No inbox, family bridge, child-agent runtime, CIM sync, or proactive message service was migrated.
+- No Cron jobs, scheduled tasks, polling loops, triggers, Realtime subscriptions, or background workers were created.
+- The current chat adapter has a bounded conversation window, but it does not yet retrieve the approved legacy identity/personality snapshot or memory references. It truthfully marks continuity as not connected.
+- End-to-end authentication and real AGNES request have not yet been exercised through the deployed Edge Function in this tool session. Do not claim live chat success until a real login, history request, AGNES response, and persisted assistant message are verified.
+
+## 6. Source files
+
+- `mia/brain-v2/migrations/mia_brain_v2_private_chat_storage.sql`
+- `mia/brain-v2/functions/mia-chat-auth/index.ts`
+- `mia/brain-v2/functions/mia-chat/index.ts`
+
+## 7. Resource contract
+
+The governing rule remains **chat priority; backend stillness; on-demand operation**. Only user-initiated chat requests execute these functions. No recurring work is enabled.

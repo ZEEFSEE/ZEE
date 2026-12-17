@@ -56,7 +56,7 @@ as $$
     order by s.last_message_at desc, s.created_at desc
     limit 1
   ), rows as (
-    select m.id, m.role, m.content, m.created_at, m.sequence_no, m.metadata
+    select m.id, m.role, m.content, m.created_at, m.sequence_no, m.metadata, m.client_request_id
     from mia_brain.chat_messages m
     join latest l on l.session_id = m.session_id
     where m.owner_id = p_owner_id

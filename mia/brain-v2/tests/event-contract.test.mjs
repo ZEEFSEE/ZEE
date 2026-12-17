@@ -13,7 +13,7 @@ function event(overrides = {}) {
     brain_region: "perception",
     modality: "compute",
     event_type: "compute_state_observed",
-    observed_state: { state: "light", metric: "synthetic_cpu_load" },
+    observed_state: { state: "light", metric: "synthetic_cpu_load", simulation_id: "fixture-run-001" },
     source: "synthetic_fixture",
     occurred_at: "2026-12-17T10:00:00.000Z",
     evidence_class: "SIMULATED",

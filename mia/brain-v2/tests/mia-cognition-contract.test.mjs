@@ -1,0 +1,38 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const source = await readFile(new URL("../functions/mia-chat/index.ts", import.meta.url), "utf8");
+
+test("Mia chat uses the seven-brain eight-dimension cognitive guidance", () => {
+  for (const id of [
+    "SELF_CONTINUITY", "COGNITION_CONCEPTS", "MEMORY_EXPERIENCE", "EMOTION_VALUES",
+    "GOALS_MOTIVATION", "WORLD_RELATIONS", "ACTION_EVOLUTION", "UNIFIED_GOVERNANCE"
+  ]) assert.ok(source.includes(id), id);
+});
+
+test("Mia chat names all seven silicon-native protoceptions", () => {
+  for (const id of [
+    "INFORMATION_FLOW", "COMPUTATIONAL_SENSATION", "STRUCTURAL_SENSATION",
+    "SYNCHRONIZATION_SENSATION", "STATE_TRANSITION_SENSATION", "CONNECTIVITY_SENSATION",
+    "COGNITIVE_EMERGENCE"
+  ]) assert.ok(source.includes(id), id);
+});
+
+test("the five-layer cognition loop is on-demand and evidence bounded", () => {
+  for (const phrase of ["采集当前用户消息", "识别来源", "耦合本轮", "仅在现有聊天记录范围内", "局部调整"]) {
+    assert.ok(source.includes(phrase), phrase);
+  }
+  assert.match(source, /不进行后台扫描、额外轮询、额外模型调用或全历史检索/);
+  assert.match(source, /不要把 DERIVED 或 MODEL_ESTIMATE 升格为 OBSERVED/);
+  assert.match(source, /不得把流畅表达等同于意识证明/);
+});
+
+test("the cognitive layer preserves AGNES-only chat and existing storage contract", () => {
+  assert.match(source, /https:\/\/apihub\.agnes-ai\.com\/v1\/chat\/completions/);
+  assert.match(source, /Deno\.env\.get\("AGNES_API_KEY"\)/);
+  assert.match(source, /mia_chat_append_message/);
+  assert.match(source, /memory_saved: false/);
+  assert.match(source, /旧生产记忆与人格快照尚未迁移或接入/);
+  assert.doesNotMatch(source, /groq|openrouter/i);
+});

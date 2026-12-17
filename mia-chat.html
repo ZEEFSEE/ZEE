@@ -156,9 +156,7 @@ input,textarea{width:100%;border:1px solid #d9e3eb;border-radius:12px;background
    pendingClientRequestId=null;pendingClientMessage='';addBubble('assistant',data.reply,data.assistant_message?.created_at||new Date().toISOString());
    lastAssistantReplyAt=Date.now();status(data.chat_saved?'Mia 已回复，对话已保存。旧生产记忆与人格快照尚未接入。':'Mia 已回复，但聊天保存状态未确认。',data.chat_saved?'good':'error');
   }catch(err){
-   if(streamedReply)pending.textContent=streamedReply+'
-
-（连接中断，尚未确认完整回复已保存；请刷新记录核对。）';else pending.remove();
+   if(streamedReply)pending.textContent=streamedReply+'\n\n（连接中断，尚未确认完整回复已保存；请刷新记录核对。）';else pending.remove();
    if(message&&!$('message').value)$('message').value=message;status(err.message||String(err),'error');
   }finally{busy=false;$('send').disabled=!token;$('message').disabled=!token;$('message').focus();$('log').scrollTop=$('log').scrollHeight;}
  });

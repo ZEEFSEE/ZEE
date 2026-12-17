@@ -36,3 +36,11 @@ test("the cognitive layer preserves AGNES-only chat and existing storage contrac
   assert.match(source, /旧生产记忆与人格快照尚未迁移或接入/);
   assert.doesNotMatch(source, /groq|openrouter/i);
 });
+
+test("Mia Brain V2 starts a separate idempotent genesis history", () => {
+  assert.match(source, /mia_chat_start_genesis/);
+  assert.match(source, /history_epoch/);
+  assert.match(source, /preserved_separate_not_loaded/);
+  assert.match(source, /p_session_id: sessionId \|\| null/);
+  assert.match(source, /loadHistory\(100, requestedSession\)/);
+});

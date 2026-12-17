@@ -98,9 +98,6 @@ function assertInput(input: CognitiveInput): void {
   if (new Set(input.memory_refs).size !== input.memory_refs.length) {
     throw new Error("memory_refs must not contain duplicate IDs");
   }
-  if (new Set(input.memory_refs).size !== input.memory_refs.length) {
-    throw new Error("memory_refs must not contain duplicate IDs");
-  }
 }
 
 function assertProcessorOutput(

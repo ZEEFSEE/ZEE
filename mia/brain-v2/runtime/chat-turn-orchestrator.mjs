@@ -100,8 +100,10 @@ export async function runChatTurn(input, deps, options = {}) {
     deps.loadContinuity({ residentId: input.residentId, limit: 1 }),
   ]);
 
-  const identity = identityResult?.record ?? null;
-  const continuity = continuityResult?.record ?? null;
+  const identityCandidate = identityResult?.record ?? null;
+  const continuityCandidate = continuityResult?.record ?? null;
+  const identity = identityCandidate?.resident_id === input.residentId ? identityCandidate : null;
+  const continuity = continuityCandidate?.resident_id === input.residentId ? continuityCandidate : null;
   if (!identity || !continuity || identityResult?.complete === false || continuityResult?.complete === false) {
     metrics.contextIncomplete = true;
   }
@@ -154,10 +156,26 @@ export async function runChatTurn(input, deps, options = {}) {
       limit: budget.sourceExpansions,
       allowedPrivacyScopes: [...scopes],
     });
-    sourceDetails = boundedItems(expansion?.items, budget.sourceExpansions);
+    sourceDetails = boundedItems(expansion?.items, budget.sourceExpansions)
+      .filter(item =>
+        item &&
+        item.resident_id === input.residentId &&
+        ALLOWED_SCOPES.has(item.privacy_scope) &&
+        scopes.has(item.privacy_scope) &&
+        selectedRefs.includes(item.ref)
+      );
     if (expansion?.complete === false) metrics.contextIncomplete = true;
     metrics.sourceExpansions = sourceDetails.length;
   }
+
+  const allowedEvidenceRefs = new Set([
+    ...memories.flatMap(item => Array.isArray(item.evidence_refs) ? item.evidence_refs : []),
+    ...relationships.flatMap(item => Array.isArray(item.evidence_refs) ? item.evidence_refs : []),
+  ]);
+  const verifiedFacts = boundedItems(memoryResult?.verifiedFacts, 8)
+    .filter(item => item && allowedEvidenceRefs.has(item.evidenceRef));
+  const interpretations = boundedItems(memoryResult?.interpretations, 8)
+    .filter(item => item && allowedEvidenceRefs.has(item.evidenceRef));
 
   const context = {
     request: {
@@ -174,8 +192,8 @@ export async function runChatTurn(input, deps, options = {}) {
       lastVerifiedAt: continuity.lastVerifiedAt ?? null,
       snapshot: continuity.snapshot ?? null,
     } : null,
-    verified_facts: boundedItems(memoryResult?.verifiedFacts, 8),
-    interpretations: boundedItems(memoryResult?.interpretations, 8),
+    verified_facts: verifiedFacts,
+    interpretations,
     emotional_context: memoryResult?.emotionalContext ?? null,
     relationships,
     memory_references: memories,

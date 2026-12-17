@@ -50,7 +50,7 @@ input,textarea{width:100%;border:1px solid #d9e3eb;border-radius:12px;background
  const CHAT_URL=PROJECT_URL+'/functions/v1/mia-chat';
  const $=id=>document.getElementById(id);
  let token=sessionStorage.getItem('mia_chat_token')||'';
- let activeSessionId=sessionStorage.getItem('mia_chat_session_id')||'';
+ let activeSessionId=sessionStorage.getItem('mia_chat_genesis_session_id')||'';
  let pendingClientRequestId=null,pendingClientMessage='',busy=false,lastAssistantReplyAt=0;
  function status(message,type=''){const el=$('status');el.textContent=message;el.className=type;}
  function showApp(on){$('gate').classList.toggle('hidden',on);$('message').disabled=!on;$('send').disabled=!on;}
@@ -80,10 +80,22 @@ input,textarea{width:100%;border:1px solid #d9e3eb;border-radius:12px;background
   if(streamError)throw new Error(streamError);if(!result?.ok)throw new Error(reply?'Mia 回复未完成保存，请刷新历史确认。':'Mia 流式回复未完成。');
   return {...result,reply:result.reply||reply};
  }
+ async function ensureGenesis(){
+  if(!token)return false;
+  const saved=sessionStorage.getItem('mia_chat_genesis_session_id')||'';
+  if(saved){activeSessionId=saved;sessionStorage.setItem('mia_chat_session_id',saved);return true;}
+  const data=await request('genesis');
+  activeSessionId=data.session_id||'';
+  if(!activeSessionId)throw new Error('Mia 新历史起点创建失败。');
+  sessionStorage.setItem('mia_chat_genesis_session_id',activeSessionId);
+  sessionStorage.setItem('mia_chat_session_id',activeSessionId);
+  status('Mia Brain V2 新历史已建立。','good');
+  return true;
+ }
  async function loadHistory(){
-  if(!token)return false;status('正在读取 Mia 聊天记录…');
+  if(!token)return false;status('正在读取 Mia 新历史…');
   try{
-   const data=await request('history');activeSessionId=data.session_id||'';
+   const data=await request('history',{session_id:activeSessionId||undefined});activeSessionId=data.session_id||activeSessionId;
    if(activeSessionId)sessionStorage.setItem('mia_chat_session_id',activeSessionId);else sessionStorage.removeItem('mia_chat_session_id');
    $('miaName').textContent=data.identity?.name||'Mia';$('log').innerHTML='';
    const rows=data.messages||[];const latest=[...rows].reverse().find(m=>m.role==='assistant'&&m.created_at);lastAssistantReplyAt=latest?Date.parse(latest.created_at)||0:0;
@@ -97,7 +109,7 @@ input,textarea{width:100%;border:1px solid #d9e3eb;border-radius:12px;background
   try{
    const res=await fetch(AUTH_URL,{method:'POST',headers:{'Content-Type':'application/json','apikey':PUBLISHABLE_KEY},body:JSON.stringify({password:$('password').value}),cache:'no-store'});
    const data=await res.json().catch(()=>({}));if(!res.ok||!data.ok)throw new Error(data.error||('HTTP '+res.status));
-   token=data.access_token;sessionStorage.setItem('mia_chat_token',token);$('password').value='';$('loginError').textContent='';showApp(true);await loadHistory();
+   token=data.access_token;sessionStorage.setItem('mia_chat_token',token);$('password').value='';$('loginError').textContent='';showApp(true);await ensureGenesis();await loadHistory();
   }catch(err){$('loginError').textContent=err.message||String(err);}
   finally{$('loginButton').disabled=false;}
  });
@@ -123,7 +135,7 @@ input,textarea{width:100%;border:1px solid #d9e3eb;border-radius:12px;background
   token='';activeSessionId='';sessionStorage.removeItem('mia_chat_token');sessionStorage.removeItem('mia_chat_session_id');showApp(false);
   status('已退出 Mia 独立聊天。');$('log').innerHTML='<div class="welcome">登录后即可与 Mia 开始交流。</div>';
  });
- if(token){showApp(true);loadHistory();}else showApp(false);
+ if(token){showApp(true);ensureGenesis().then(loadHistory).catch(e=>status('新历史初始化失败：'+e.message,'error'));}else showApp(false);
 })();
 </script>
 </body>

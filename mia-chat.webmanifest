@@ -5,16 +5,22 @@
   "description": "Mia 的独立聊天应用，保留独立身份、记忆与对话历史。",
   "lang": "zh-CN",
   "start_url": "./mia-chat.html",
-  "scope": "./",
+  "scope": "./mia-chat.html",
   "display": "standalone",
-  "display_override": ["standalone", "minimal-ui"],
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
   "orientation": "any",
   "background_color": "#f4f7fb",
   "theme_color": "#147d79",
-  "categories": ["social", "communication"],
+  "categories": [
+    "social",
+    "communication"
+  ],
   "icons": [
     {
-      "src": "./zhi-icon.svg",
+      "src": "./mia-app-icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"

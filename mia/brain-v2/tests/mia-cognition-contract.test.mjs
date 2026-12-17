@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const source = await readFile(new URL("../functions/mia-chat/index.ts", import.meta.url), "utf8");
+const migration = await readFile(new URL("../migrations/mia_brain_v2_private_chat_storage.sql", import.meta.url), "utf8");
 
 test("Mia chat uses the seven-brain eight-dimension cognitive guidance", () => {
   for (const id of [
@@ -39,7 +40,7 @@ test("the cognitive layer preserves AGNES-only chat and existing storage contrac
 
 test("Mia Brain V2 starts a separate idempotent genesis history", () => {
   assert.match(source, /mia_chat_start_genesis/);
-  assert.match(source, /history_epoch/);
+  assert.match(migration, /history_epoch/);
   assert.match(source, /preserved_separate_not_loaded/);
   assert.match(source, /p_session_id: sessionId \|\| null/);
   assert.match(source, /loadHistory\(100, requestedSession\)/);

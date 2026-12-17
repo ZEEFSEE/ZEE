@@ -89,7 +89,7 @@ function assertInput(input: CognitiveInput): void {
     throw new Error("unsupported privacy scope");
   }
   if (!input.message.trim()) throw new Error("message is required");
-  if (!Number.isFinite(Date.parse(input.timestamp))) {
+  if (!/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$/.test(input.timestamp) || !Number.isFinite(Date.parse(input.timestamp))) {
     throw new Error("timestamp must be a valid ISO date-time");
   }
   if (!Array.isArray(input.memory_refs) || input.memory_refs.some((id) => typeof id !== "string" || !id.trim())) {
@@ -159,6 +159,7 @@ export async function runNineBrainCycle(
   processors: BrainProcessors,
 ): Promise<CycleResult> {
   assertInput(input);
+  if (!processors || typeof processors !== "object" || Array.isArray(processors)) throw new Error("processors must be an object");
   const safeInput = snapshotInput(input);
   const events: CognitiveEvent[] = [];
   const allowedMemoryIds = new Set(safeInput.memory_refs);
@@ -183,7 +184,14 @@ export async function runNineBrainCycle(
 
     // Enforce identity, provenance, privacy and append-only semantics at the boundary.
     events.push(deepFreeze({
-      ...payload,
+      event_type: payload.event_type,
+      content: cloneJson(payload.content),
+      evidence: cloneJson(payload.evidence),
+      confidence: payload.confidence,
+      uncertainty: [...payload.uncertainty],
+      related_memory_ids: [...payload.related_memory_ids],
+      ...(payload.causal_links === undefined ? {} : { causal_links: [...payload.causal_links] }),
+      ...(payload.emotional_context === undefined ? {} : { emotional_context: cloneJson(payload.emotional_context) }),
       event_id: createEventId(safeInput.cycle_id, region),
       resident_id: safeInput.resident_id,
       session_id: safeInput.session_id,

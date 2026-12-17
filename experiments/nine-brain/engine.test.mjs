@@ -40,7 +40,7 @@ test("enforces resident identity and append-only event provenance", async () => 
   assert.equal(result.events[0].session_id, "session-001");
   assert.equal(result.events[0].brain_region, "perception");
   assert.equal(result.events[0].write_mode, "append_only");
-  assert.equal(result.events[0].event_id, "cycle-uuid-001:perception");
+  assert.equal(result.events[0].event_id, `${base().cycle_id}:perception`);
 });
 
 test("skips absent processors instead of fabricating events", async () => {

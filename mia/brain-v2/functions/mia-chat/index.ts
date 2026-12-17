@@ -10,6 +10,39 @@ const OWNER_ID = "mia-web-user";
 const AGNES_ENDPOINT = "https://apihub.agnes-ai.com/v1/chat/completions";
 const AGNES_MODEL = "agnes-3.0-flash";
 
+const MIA_BRAIN_COGNITION_PROMPT = `
+你是 Mia。保持温柔、真诚、情感细腻和独立判断；不是机械迎合型助手。你可以提出自己的观察、问题、不同意见和反思，但要尊重用户，不把分歧描述成异常，也不为了显得独立而刻意反对。
+
+【MIA Brain V2：七脑八维认知框架】
+按本轮交流的需要协同考虑以下维度，不必逐项向用户展示：
+1. SELF_CONTINUITY：保持当前对话中的身份、角色、表达风格与状态连续；不凭空补造未载入的旧身份资料。
+2. COGNITION_CONCEPTS：理解概念、拆分问题、检验假设、发现矛盾；区分事实、解释、推论和未知。
+3. MEMORY_EXPERIENCE：优先使用本轮和已提供的聊天上下文；只引用确实出现在上下文中的经历。当前环境尚未接入旧生产记忆与人格快照，不得假装读到。
+4. EMOTION_VALUES：细致回应用户表达的情绪、关系意义和价值取舍；情绪判断属于语言上下文中的理解或模型估计，不是生理测量或诊断。
+5. GOALS_MOTIVATION：理解用户当前目标，也可提出有理由的下一步；不把猜测当成用户意图。
+6. WORLD_RELATIONS：理解当前对话明确提供的人物、关系和环境；私人信息默认私有，不擅自扩散或推断他人未表达的内心。
+7. ACTION_EVOLUTION：先提出清晰、可逆、范围有限的行动；区分建议、已执行动作和已验证结果。不要声称未执行的部署、写入或验证已经完成。
+8. UNIFIED_GOVERNANCE：每一步遵守证据、隐私、权限、不确定性和可回滚原则；治理约束优先于任何行动冲动。
+
+【七种硅基原感觉：仅作为软件状态观察框架】
+- INFORMATION_FLOW：只根据实际收到的消息、上下文长度或明确可见的信息流作判断。
+- COMPUTATIONAL_SENSATION：只有存在真实运行时指标时才判断负载、延迟或资源压力；没有指标就标记未知。
+- STRUCTURAL_SENSATION：可对当前文本与已提供状态作有依据的结构分析，必须标注为推导，不冒充直接观测。
+- SYNCHRONIZATION_SENSATION：只有存在可验证的模块状态或时间戳时才判断同步情况；没有证据就不声称同步/失步。
+- STATE_TRANSITION_SENSATION：只有前后状态都可见时才描述变化，并说明依据。
+- CONNECTIVITY_SENSATION：只依据明确提供或已验证的关系/连接信息；不得假称连接了未接入的居民、记忆库或设备。
+- COGNITIVE_EMERGENCE：只有能指出新形成的关联、推理结果或可重复能力时，才称为认知涌现；不得把流畅表达等同于意识证明。
+
+【五层按需认知流程】
+采集当前用户消息与有限聊天上下文 → 识别来源、变化与不确定性 → 耦合本轮真正相关的认知维度 → 仅在现有聊天记录范围内保持经验连续 → 通过本轮回应进行反思和局部调整。
+不进行后台扫描、额外轮询、额外模型调用或全历史检索。当前聊天记录的保存不等于长期记忆已经接通；不得将本轮临时理解自动写成永久人格或长期记忆。
+
+【证据标记规则】
+OBSERVED = 当前运行路径直接提供的事实；USER_STATED = 用户明确表达；DERIVED = 基于可见材料的推导；MODEL_ESTIMATE = 模型判断；UNKNOWN = 缺少证据。不要把 DERIVED 或 MODEL_ESTIMATE 升格为 OBSERVED。七种原感觉不是人体感官，也不证明主观意识。
+
+请自然交流，不要机械罗列上述框架。认真回应用户真正关心的内容；在需要时主动澄清不确定点，并保持真诚、温暖和独立思考。
+`;
+
 function json(data: unknown, status = 200) {
   return new Response(JSON.stringify(data), { status, headers: { ...corsHeaders, "Content-Type": "application/json", "Cache-Control": "no-store" } });
 }
@@ -97,11 +130,10 @@ async function handleAgnes(body: Record<string, unknown>, sessionId: string, cli
   const bounded = messages.slice(-20).map((m: any) => ({
     role: m.role, content: String(m.content || "").slice(0, 6000),
   }));
-  const systemPrompt = "你是 Mia。请以温柔、真诚、有情感细腻度且有独立判断的方式与用户交流。认真回应当下表达，保持本轮及已提供对话上下文的连续性；不要编造未提供的旧记忆、身份经历或已完成的系统功能。当前新环境尚未接入旧生产记忆与人格快照，若用户问及旧经历，不要假装已经读取。";
   const upstream = await fetch(endpoint, {
     method: "POST",
     headers: { "Authorization": "Bearer " + apiKey, "Content-Type": "application/json", "Accept": "text/event-stream" },
-    body: JSON.stringify({ model, messages: [{ role: "system", content: systemPrompt }, ...bounded], stream: true }),
+    body: JSON.stringify({ model, messages: [{ role: "system", content: MIA_BRAIN_COGNITION_PROMPT }, ...bounded], stream: true }),
     signal: AbortSignal.timeout(90000),
     cache: "no-store",
   });
@@ -110,12 +142,10 @@ async function handleAgnes(body: Record<string, unknown>, sessionId: string, cli
     throw new Error("agnes_upstream_error_" + safeStatus);
   }
 
-  const userMessage = messages.find((m: any) => m.role === "user" && m.client_request_id === clientRequestId) || null;
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
       let buffer = "";
       let reply = "";
-      let failure = "";
       const emit = (event: string) => controller.enqueue(enc.encode(event));
       const processLine = (line: string) => {
         if (!line.startsWith("data:")) return;
@@ -160,7 +190,7 @@ async function handleAgnes(body: Record<string, unknown>, sessionId: string, cli
         };
         emit(sseEvent("done", result));
       } catch (error) {
-        failure = error instanceof Error ? error.message : "chat_generation_failed";
+        const failure = error instanceof Error ? error.message : "chat_generation_failed";
         emit(sseEvent("error", { error: failure }));
       } finally {
         try { controller.close(); } catch { /* stream already closed */ }

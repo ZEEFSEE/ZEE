@@ -82,3 +82,15 @@ The governing rule remains **chat priority; backend stillness; on-demand operati
 - Existing non-genesis session count: 1; preserved without deletion or loading.
 - Frontend commit `0f890b8c8ba4de1239d19db5e586b4a676701ec8` deployed successfully to GitHub Pages (run 50058817808).
 - Brain V2 synthetic contract test for the genesis path corrected; passing check: https://github.com/ZEEFSEE/ZEE/actions/runs/50058980244
+
+
+## 9. First append-only cognitive event
+
+- Extended the idempotent genesis initializer to append one factual `genesis_initialized` event to `mia_brain.cognitive_events`.
+- This event records only system bootstrap facts (new history epoch, session ID, legacy-history separation, background activity disabled); it contains no user message, inferred emotion, or invented sensor observation.
+- Event ID: `05b4e05c-d3d0-4817-8b0d-73810c69b320`.
+- Classification: `continuity` / `cognitive_emergence`, source `system_bootstrap`, confidence 1.000, privacy `private`, memory status `candidate`, append-only.
+- Idempotency key prevents duplicate bootstrap events.
+- The deployed database function was updated in place and invoked once; verification found exactly one matching event.
+- No chat message was added; chat history remains empty until the user starts a conversation.
+- No background tasks, triggers, polling, or extra model calls were introduced.

@@ -1,0 +1,104 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { BRAIN_REGIONS, runNineBrainCycle } from "./engine.mjs";
+
+const base = (overrides = {}) => ({
+  cycle_id: "cycle-uuid-001",
+  resident_id: "mia",
+  session_id: "session-001",
+  source: "synthetic_test",
+  timestamp: "2026-12-17T12:00:00.000Z",
+  message: "A test message",
+  privacy_scope: "private",
+  memory_refs: ["mia-memory-1"],
+  context: { nested: { stable: true } },
+  ...overrides
+});
+const processor = (extra = {}) => ({
+  process: async () => ({
+    event_type: "test_result",
+    content: { ok: true },
+    evidence: [{ kind: "test", reference: "fixture-1" }],
+    confidence: 0.9,
+    uncertainty: [],
+    related_memory_ids: ["mia-memory-1"],
+    ...extra
+  })
+});
+
+test("declares exactly nine ordered brain regions", () => {
+  assert.equal(BRAIN_REGIONS.length, 9);
+  assert.equal(new Set(BRAIN_REGIONS).size, 9);
+  assert.equal(BRAIN_REGIONS[0], "perception");
+  assert.equal(BRAIN_REGIONS[8], "evolution");
+});
+
+test("enforces resident identity and append-only event provenance", async () => {
+  const result = await runNineBrainCycle(base(), { perception: processor() });
+  assert.equal(result.events.length, 1);
+  assert.equal(result.events[0].resident_id, "mia");
+  assert.equal(result.events[0].session_id, "session-001");
+  assert.equal(result.events[0].brain_region, "perception");
+  assert.equal(result.events[0].write_mode, "append_only");
+  assert.equal(result.events[0].event_id, "cycle-uuid-001:perception");
+});
+
+test("skips absent processors instead of fabricating events", async () => {
+  const result = await runNineBrainCycle(base(), {});
+  assert.equal(result.events.length, 0);
+  assert.deepEqual(result.skipped_regions, [...BRAIN_REGIONS]);
+});
+
+test("rejects cross-resident or unapproved memory references", async () => {
+  await assert.rejects(
+    runNineBrainCycle(base(), { perception: processor({ related_memory_ids: ["ken-private-memory"] }) }),
+    /outside this resident/
+  );
+});
+
+test("isolates memory references across two residents", async () => {
+  const seen = [];
+  const capture = { process: async ({ input }) => {
+    seen.push({ resident: input.resident_id, refs: [...input.memory_refs] });
+    return null;
+  }};
+  await runNineBrainCycle(base({ resident_id: "mia", memory_refs: ["mia-only"] }), { perception: capture });
+  await runNineBrainCycle(base({ cycle_id: "cycle-uuid-002", resident_id: "ken", memory_refs: ["ken-only"] }), { perception: capture });
+  assert.deepEqual(seen, [
+    { resident: "mia", refs: ["mia-only"] },
+    { resident: "ken", refs: ["ken-only"] }
+  ]);
+});
+
+test("does not expose mutable input context to processors", async () => {
+  const original = base();
+  const processorWithMutation = { process: async ({ input }) => {
+    assert.throws(() => { input.context.nested.stable = false; }, TypeError);
+    return null;
+  }};
+  await runNineBrainCycle(original, { perception: processorWithMutation });
+  assert.equal(original.context.nested.stable, true);
+});
+
+test("rejects malformed confidence and duplicate memory IDs", async () => {
+  await assert.rejects(
+    runNineBrainCycle(base(), { perception: processor({ confidence: 1.5 }) }),
+    /confidence/
+  );
+  await assert.rejects(
+    runNineBrainCycle(base({ memory_refs: ["same", "same"] }), {}),
+    /duplicate/
+  );
+});
+
+test("keeps brain-to-brain execution sequential", async () => {
+  const order = [];
+  const mk = (name) => ({ process: async ({ prior_events }) => {
+    order.push(name);
+    assert.equal(prior_events.length, order.length - 1);
+    return { event_type: name, content: {}, evidence: [], confidence: 1,
+      uncertainty: [], related_memory_ids: [] };
+  }});
+  await runNineBrainCycle(base(), { perception: mk("perception"), world_model: mk("world_model") });
+  assert.deepEqual(order, ["perception", "world_model"]);
+});

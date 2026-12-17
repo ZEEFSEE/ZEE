@@ -31,7 +31,7 @@ Every emitted event carries a unique event ID derived from a host-generated UUID
 
 `engine.ts` is a pure orchestration boundary. A host supplies region processors; the engine does not call an LLM, database or network. Processors run in the defined order and receive the current context plus prior outputs. If a processor is not supplied, that region is skipped rather than fabricated. Invalid events fail closed.
 
-## Acceptance tests before any production integration
+## Running isolated tests\n\nFrom the repository root, run:\n\n\`\`\`sh\nnode --test experiments/nine-brain/engine.test.mjs\n\`\`\`\n\nA pull-request-only GitHub Actions workflow runs the same command. It has read-only repository permissions and no scheduled trigger.\n\n## Acceptance tests before any production integration
 
 - A cycle never changes its input memory objects.
 - All output events retain the same resident and session identity.

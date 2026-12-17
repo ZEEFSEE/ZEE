@@ -180,7 +180,6 @@ export async function runNineBrainCycle(
     });
     assertProcessorOutput(payload);
     if (payload === null) continue;
-    const allowedMemoryIds = new Set(input.memory_refs);
     if (payload.related_memory_ids.some((id) => !allowedMemoryIds.has(id))) {
       throw new Error("brain processor referenced a memory outside this resident's approved memory_refs");
     }

@@ -110,3 +110,15 @@ The governing rule remains **chat priority; backend stillness; on-demand operati
 - This is a source-level read-cap reduction, not yet a measured percentage reduction in actual database bytes or Supabase Log Query. Measure real request bytes and logs during user-initiated chats before claiming an observed production savings.
 - No cron, polling, heartbeat, background worker, extra model call, memory import, or old production-data mutation was introduced.
 - Live login and real AGNES end-to-end verification remain pending.
+
+
+## 11. One-call continuity context — deployed
+
+- Added `mia_chat_history(text, integer, uuid, boolean, text)` with optional continuity retrieval flags. It resolves the approved owner-to-resident mapping and returns bounded approved context alongside the existing session history in the same RPC/network request.
+- Normal chat sends request continuity using the current user message as the explicit lexical memory query. The history-only UI action keeps continuity retrieval disabled. No extra per-turn network round-trip was added.
+- Retrieval limits: one identity version, one personality version, up to 12 approved relationship facts, up to 6 approved matching memory items; prompt packet capped at 9,000 characters.
+- The approved mapping `mia-web-user` → `cb6d01b4-0e3f-46ee-8946-360aa91db1ea` was confirmed in the database. Current identity/personality/relationship/memory tables still contain no records, so the runtime correctly reports `identity_mapped_no_snapshots` and does not pretend historical memories have been restored.
+- Deployed `mia-chat` Edge Function version **6**, ACTIVE. AGNES-only endpoint/model and existing HMAC authentication remain unchanged.
+- Service-role smoke test returned the expected mapping, active session history and empty approved-context collections. No chat messages were written by the smoke test.
+- GitHub Actions run 50073676674 passed **43/43** synthetic tests (0 failures): https://github.com/ZEEFSEE/ZEE/actions/runs/50073676674
+- No background jobs, Cron, polling, or extra model calls were added. Live browser login and a real AGNES request still require end-to-end verification.

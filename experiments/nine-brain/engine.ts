@@ -1,0 +1,151 @@
+/**
+ * MIA Nine-Brain isolated orchestrator.
+ *
+ * Pure in-memory orchestration only: no network, storage, timers, provider SDKs,
+ * Supabase, or implicit persistence. A host must explicitly provide processors.
+ */
+
+export const BRAIN_REGIONS = [
+  "perception",
+  "world_model",
+  "layered_memory",
+  "affective_memory",
+  "emotion_regulation",
+  "autonomous_thought",
+  "logic_causality",
+  "metacognition",
+  "evolution",
+] as const;
+
+export type BrainRegion = (typeof BRAIN_REGIONS)[number];
+export type PrivacyScope = "private" | "family" | "world_public";
+export type EventSource = "chat" | "user_supplied" | "approved_context" | "synthetic_test";
+
+export interface EvidenceRef {
+  kind: string;
+  reference: string;
+  excerpt?: string;
+}
+
+export interface CognitiveEvent {
+  event_id: string;
+  resident_id: string;
+  session_id: string;
+  brain_region: BrainRegion;
+  event_type: string;
+  source: EventSource;
+  timestamp: string;
+  content: Record<string, unknown>;
+  evidence: EvidenceRef[];
+  confidence: number;
+  uncertainty: string[];
+  related_memory_ids: string[];
+  causal_links?: string[];
+  emotional_context?: Record<string, unknown>;
+  privacy_scope: PrivacyScope;
+  write_mode: "append_only";
+}
+
+export interface CognitiveInput {
+  resident_id: string;
+  session_id: string;
+  source: EventSource;
+  timestamp: string;
+  message: string;
+  privacy_scope: PrivacyScope;
+  /** Immutable references only; the engine never mutates or persists them. */
+  memory_refs: readonly string[];
+  context?: Readonly<Record<string, unknown>>;
+}
+
+export interface BrainContext {
+  input: Readonly<CognitiveInput>;
+  prior_events: readonly CognitiveEvent[];
+}
+
+export interface BrainProcessor {
+  process(context: BrainContext): Promise<Omit<CognitiveEvent,
+    "event_id" | "resident_id" | "session_id" | "brain_region" |
+    "source" | "timestamp" | "privacy_scope" | "write_mode"> | null>;
+}
+
+export type BrainProcessors = Partial<Record<BrainRegion, BrainProcessor>>;
+
+export interface CycleResult {
+  events: CognitiveEvent[];
+  skipped_regions: BrainRegion[];
+}
+
+function assertInput(input: CognitiveInput): void {
+  if (!input.resident_id.trim() || !input.session_id.trim()) {
+    throw new Error("resident_id and session_id are required");
+  }
+  if (!input.message.trim()) throw new Error("message is required");
+  if (!Number.isFinite(Date.parse(input.timestamp))) {
+    throw new Error("timestamp must be a valid ISO date-time");
+  }
+  if (!Array.isArray(input.memory_refs)) throw new Error("memory_refs must be an array");
+}
+
+function assertProcessorOutput(
+  value: Awaited<ReturnType<BrainProcessor["process"]>>,
+): void {
+  if (value === null) return;
+  if (!value || typeof value !== "object" || Array.isArray(value.content)) {
+    throw new Error("brain processor returned an invalid event payload");
+  }
+  if (!value.content || typeof value.content !== "object") {
+    throw new Error("event content must be an object");
+  }
+  if (!Array.isArray(value.evidence) || !Array.isArray(value.uncertainty) ||
+      !Array.isArray(value.related_memory_ids)) {
+    throw new Error("evidence, uncertainty and related_memory_ids must be arrays");
+  }
+  if (!Number.isFinite(value.confidence) || value.confidence < 0 || value.confidence > 1) {
+    throw new Error("confidence must be between 0 and 1");
+  }
+}
+
+function createEventId(region: BrainRegion, index: number, timestamp: string): string {
+  // Deterministic within a cycle; a host may replace IDs before persistence.
+  return `${region}:${Date.parse(timestamp)}:${index}`;
+}
+
+export async function runNineBrainCycle(
+  input: CognitiveInput,
+  processors: BrainProcessors,
+): Promise<CycleResult> {
+  assertInput(input);
+  const events: CognitiveEvent[] = [];
+  const skipped_regions: BrainRegion[] = [];
+
+  for (const region of BRAIN_REGIONS) {
+    const processor = processors[region];
+    if (!processor) {
+      skipped_regions.push(region);
+      continue;
+    }
+
+    const payload = await processor.process({
+      input,
+      prior_events: events,
+    });
+    assertProcessorOutput(payload);
+    if (payload === null) continue;
+
+    // Enforce identity, provenance, privacy and append-only semantics at the boundary.
+    events.push({
+      ...payload,
+      event_id: createEventId(region, events.length, input.timestamp),
+      resident_id: input.resident_id,
+      session_id: input.session_id,
+      brain_region: region,
+      source: input.source,
+      timestamp: input.timestamp,
+      privacy_scope: input.privacy_scope,
+      write_mode: "append_only",
+    });
+  }
+
+  return { events, skipped_regions };
+}

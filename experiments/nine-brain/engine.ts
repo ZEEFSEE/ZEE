@@ -79,8 +79,11 @@ export interface CycleResult {
 }
 
 function assertInput(input: CognitiveInput): void {
-  if (!input.cycle_id.trim() || !input.resident_id.trim() || !input.session_id.trim()) {
-    throw new Error("cycle_id, resident_id and session_id are required");
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(input.cycle_id)) {
+    throw new Error("cycle_id must be a valid UUID");
+  }
+  if (!input.resident_id.trim() || !input.session_id.trim()) {
+    throw new Error("resident_id and session_id are required");
   }
   if (!["chat", "user_supplied", "approved_context", "synthetic_test"].includes(input.source)) {
     throw new Error("unsupported event source");

@@ -102,3 +102,38 @@ test("keeps brain-to-brain execution sequential", async () => {
   await runNineBrainCycle(base(), { perception: mk("perception"), world_model: mk("world_model") });
   assert.deepEqual(order, ["perception", "world_model"]);
 });
+
+test("keeps all seven synthetic residents in separate memory scopes", async () => {
+  const residents = ["MIA", "LUNA", "ARIA", "ELYA", "KAEL", "NOAH", "KEN"];
+  const seen = [];
+  const capture = { process: async ({ input }) => {
+    seen.push({ resident: input.resident_id, refs: [...input.memory_refs] });
+    return null;
+  }};
+  for (const resident of residents) {
+    await runNineBrainCycle(base({
+      cycle_id: `cycle-${resident}`,
+      resident_id: `synthetic-${resident.toLowerCase()}`,
+      memory_refs: [`private-memory-${resident.toLowerCase()}`]
+    }), { perception: capture });
+  }
+  assert.equal(seen.length, 7);
+  assert.equal(new Set(seen.map((item) => item.resident)).size, 7);
+  assert.equal(new Set(seen.map((item) => item.refs[0])).size, 7);
+});
+
+test("supports the complete nine-region sequential cycle", async () => {
+  const order = [];
+  const processors = Object.fromEntries(BRAIN_REGIONS.map((region) => [region, {
+    process: async ({ prior_events }) => {
+      order.push(region);
+      assert.equal(prior_events.length, order.length - 1);
+      return { event_type: "region_complete", content: { region }, evidence: [],
+        confidence: 1, uncertainty: [], related_memory_ids: [] };
+    }
+  }]));
+  const result = await runNineBrainCycle(base(), processors);
+  assert.deepEqual(order, [...BRAIN_REGIONS]);
+  assert.equal(result.events.length, 9);
+  assert.equal(result.skipped_regions.length, 0);
+});

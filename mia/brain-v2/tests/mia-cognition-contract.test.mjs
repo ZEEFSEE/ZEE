@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 
 const source = await readFile(new URL("../functions/mia-chat/index.ts", import.meta.url), "utf8");
 const migration = await readFile(new URL("../migrations/mia_brain_v2_private_chat_storage.sql", import.meta.url), "utf8");
+const eventMigration = await readFile(new URL("../migrations/mia_brain_chat_turn_event_append.sql", import.meta.url), "utf8");
 
 test("Mia chat uses the seven-brain eight-dimension cognitive guidance", () => {
   for (const id of [
@@ -61,4 +62,18 @@ test("genesis initialization appends one private, idempotent cognitive event", (
   assert.match(migration, /on conflict \(idempotency_key\) do nothing/i);
   assert.match(migration, /'preserved_separate_not_loaded'/);
   assert.match(migration, /'append_only'/);
+});
+
+test("successful chat turns append one bounded private event without copying message text", () => {
+  assert.match(source, /mia_brain_append_chat_turn_event/);
+  assert.match(source, /p_user_message_chars/);
+  assert.match(source, /p_assistant_message_chars/);
+  assert.match(source, /cognitive_event_saved/);
+  assert.ok(source.indexOf("mia_brain_append_chat_turn_event") > source.indexOf('p_client_request_id: clientRequestId + ":assistant'));
+  assert.match(eventMigration, /security invoker/i);
+  assert.match(eventMigration, /on conflict \(idempotency_key\) do nothing/i);
+  assert.match(eventMigration, /'chat_text_copied_to_event', false/);
+  assert.match(eventMigration, /'long_term_memory_created', false/);
+  assert.match(eventMigration, /revoke all on function .* from public, anon, authenticated/i);
+  assert.doesNotMatch(eventMigration, /p_message_content|p_raw_message|insert into mia_brain\.memory_items/i);
 });

@@ -165,7 +165,7 @@ function explicitMemoryConfirmation(message: string): string | null {
   const match = message.trim().match(/^(?:我)?(?:确认记住|确认保存这条记忆|批准这条记忆)[：:，,\s]+([\s\S]{1,1900})$/);
   return match ? match[1].trim() : null;
 }
-\nfunction sseEvent(type: string, data: unknown) {
+function sseEvent(type: string, data: unknown) {
   return "data: " + JSON.stringify(type === "done" ? { type, data } : { type, ...data as object }) + "\n\n";
 }
 async function handleAgnes(body: Record<string, unknown>, sessionId: string, clientRequestId: string) {

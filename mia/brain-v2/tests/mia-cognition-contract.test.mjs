@@ -95,7 +95,7 @@ test("long-term memory capture requires an explicit user save request and remain
   assert.doesNotMatch(memoryCandidateMigration, /status\s*,\s*'approved'/i);
 });
 
-\ntest("memory approval is explicit, append-only, and sourced from a user confirmation message", () => {
+test("memory approval is explicit, append-only, and sourced from a user confirmation message", () => {
   assert.match(source, /function explicitMemoryConfirmation/);
   assert.match(source, /mia_brain_append_memory_review/);
   assert.match(source, /memory_review_saved/);

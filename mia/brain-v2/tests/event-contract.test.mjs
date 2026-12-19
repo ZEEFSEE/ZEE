@@ -6,9 +6,14 @@ import {
 
 function event(overrides = {}) {
   return {
+    schema_version: "zhi.mia.cognitive-event.v2",
     event_id: "evt-synthetic-1",
     resident_id: "mia-synthetic",
     resident_kind: "AI_AGENT",
+    consent_or_policy_basis: "SYNTHETIC_TEST_FIXTURE",
+    retention_class: "private_operational",
+    recipient_subjects: [],
+    audit_id: null,
     session_id: "session-synthetic",
     brain_region: "perception",
     modality: "compute",
@@ -108,4 +113,24 @@ test("events reject mutable write modes and duplicate evidence references", () =
   }));
   assert.ok(result.errors.some(error => error.code === "NON_APPEND_WRITE"));
   assert.ok(result.errors.some(error => error.code === "INVALID_EVIDENCE_REFS"));
+});
+
+
+test("V2 governance metadata is mandatory and validated", () => {
+  const missingBasis = validateCognitiveEvent(event({ consent_or_policy_basis: "" }));
+  assert.ok(missingBasis.errors.some(error => error.code === "MISSING_POLICY_BASIS"));
+
+  const invalidResident = validateCognitiveEvent(event({ resident_kind: "BOT" }));
+  assert.ok(invalidResident.errors.some(error => error.code === "INVALID_RESIDENT_KIND"));
+
+  const invalidRetention = validateCognitiveEvent(event({ retention_class: "forever" }));
+  assert.ok(invalidRetention.errors.some(error => error.code === "INVALID_RETENTION_CLASS"));
+
+  const duplicateRecipients = validateCognitiveEvent(event({ recipient_subjects: ["resident-a", "resident-a"] }));
+  assert.ok(duplicateRecipients.errors.some(error => error.code === "INVALID_RECIPIENTS"));
+});
+
+test("event contract rejects legacy or missing schema versions for new writes", () => {
+  const result = validateCognitiveEvent(event({ schema_version: "legacy.v1" }));
+  assert.ok(result.errors.some(error => error.code === "INVALID_SCHEMA_VERSION"));
 });

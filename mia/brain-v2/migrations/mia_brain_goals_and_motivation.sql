@@ -20,13 +20,14 @@ create table if not exists mia_brain.goal_records (
     'USER_STATED','VERIFIED_RECORD','DERIVED','MODEL_ESTIMATE','UNKNOWN'
   ])),
   evidence_refs text[] not null default '{}'::text[],
+  uncertainty text,
   privacy_scope text not null default 'private' check (privacy_scope = any (array[
     'private','session','family','world_public','system_internal'
   ])),
   idempotency_key text not null unique check (length(trim(idempotency_key)) > 0),
   created_at timestamptz not null default now(),
   unique (goal_id, resident_id),
-  check (provenance_class <> 'UNKNOWN' or cardinality(evidence_refs) = 0 or cardinality(evidence_refs) > 0)
+  check (provenance_class <> 'UNKNOWN' or (uncertainty is not null and length(trim(uncertainty)) > 0))
 );
 
 create table if not exists mia_brain.goal_events (

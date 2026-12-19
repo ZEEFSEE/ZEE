@@ -415,6 +415,76 @@ flowchart TD
 **关系/保护：** subject/object 与 owner_resident_id 复合外键，禁止跨主体关系边；append-only trigger；RLS enabled；service_role SELECT/INSERT only。  
 **当前数据：** 0 条。现有 relationship_facts 不迁移、不覆盖；新世界图谱独立、按需建设。
 
+
+### 2.17 action_proposals — 行动提议（LIVE_EMPTY）
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| action_id | uuid PK | 行动提议 ID |
+| resident_id | text | 提议所属主体 |
+| action_type / intent | text | 行动类型与目的 |
+| target_ref | text nullable | 目标资源的 opaque reference |
+| parameters | jsonb | 参数对象；不得放入秘密或令牌 |
+| risk_level | text | low / medium / high / critical |
+| required_permission | text | 所需授权 |
+| provenance_class | text | 证据类别 |
+| evidence_refs | text[] | 证据引用 |
+| uncertainty | text nullable | UNKNOWN 时必填 |
+| idempotency_key | text UNIQUE | 幂等键 |
+| created_at | timestamptz | 创建时间 |
+
+**关系/保护：** action_id + resident_id 唯一；由 action_reviews / action_outcomes 复合外键引用；append-only trigger；RLS enabled；service_role SELECT/INSERT only。提议不等于执行。
+
+### 2.18 action_reviews — 行动审批账本（LIVE_EMPTY）
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| action_review_id | uuid PK | 审批记录 ID |
+| action_id | uuid FK | 对应行动提议 |
+| resident_id | text | 所属主体 |
+| decision | text | approved / rejected |
+| reviewer_class | text | 仅 OWNER_EXPLICIT_CONFIRMATION |
+| evidence_ref | text | 用户明确审批证据 |
+| policy_basis | text | 审批策略依据 |
+| idempotency_key | text UNIQUE | 幂等键 |
+| created_at | timestamptz | 审批时间 |
+
+**关系/保护：** action_id + resident_id 外键；append-only trigger；RLS enabled；service_role SELECT/INSERT only。
+
+### 2.19 action_outcomes — 行动结果账本（LIVE_EMPTY）
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| outcome_id | uuid PK | 结果记录 ID |
+| action_id | uuid FK | 对应行动提议 |
+| resident_id | text | 所属主体 |
+| result_class | text | succeeded / failed / partial / unknown |
+| result_summary | text | 结果摘要 |
+| evidence_refs | text[] | 执行证据 |
+| rollback_ref | text nullable | 回滚引用 |
+| occurred_at / created_at | timestamptz | 发生与写入时间 |
+
+**关系/保护：** 必须存在该行动最新的 owner approved 审批才能写入结果；append-only trigger；RLS enabled；service_role SELECT/INSERT only。该约束不代表系统已启用外部行动执行器。
+
+### 2.20 governance_audit — 统一治理审计账本（LIVE_EMPTY）
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| audit_id | uuid PK | 审计记录 ID |
+| actor_class | text | OWNER / RESIDENT / SYSTEM |
+| actor_ref | text nullable | 行为主体引用 |
+| action | text | 执行动作 |
+| resource_type / resource_ref | text | 资源类型和 opaque 引用 |
+| decision | text | allow / deny / review_required |
+| policy_code | text | 策略代码 |
+| reason_code | text | 原因代码 |
+| evidence_refs | text[] | 证据引用 |
+| privacy_scope | text | 隐私范围，默认 system_internal |
+| idempotency_key | text UNIQUE | 幂等键 |
+| created_at | timestamptz | 审计时间 |
+
+**关系/保护：** cognitive_events.audit_id 外键引用本表；append-only trigger；RLS enabled；service_role SELECT/INSERT only。仅存最小治理元数据，不存聊天正文或秘密。
+
 ---
 
 ## 3. 现有 RPC / 服务入口
@@ -563,17 +633,17 @@ erDiagram
 字段：world_edge_id uuid PK；owner_resident_id text；subject_entity_id uuid FK；relation_type text；object_entity_id uuid FK；valid_from timestamptz nullable；valid_to timestamptz nullable；provenance_class text；evidence_refs text[]；confidence numeric；uncertainty text nullable；privacy_scope text；idempotency_key text UNIQUE；created_at timestamptz。  
 用途：将现有 relationship_facts 保留为主体关系事实来源，逐步把非主体实体纳入可追溯世界图谱；不得无审查批量复制旧数据。
 
-### 6.8 action_proposals — 行动提议（DESIGNED）
+### 6.8 action_proposals — 行动提议（LIVE_EMPTY）
 
 字段：action_id uuid PK；resident_id text；action_type text；intent text；target_ref text nullable；parameters jsonb；risk_level text；required_permission text；proposal_status text（candidate/approved/rejected/expired）；provenance_class text；evidence_refs text[]；idempotency_key text UNIQUE；created_at timestamptz。  
 约束：提议不等于执行；所有外部写操作先检查授权；高影响/不可逆操作必须由用户明确批准。
 
-### 6.9 action_reviews — 行动审批账本（DESIGNED）
+### 6.9 action_reviews — 行动审批账本（LIVE_EMPTY）
 
 字段：action_review_id uuid PK；action_id uuid FK；decision text（approved/rejected）；reviewer_class text；evidence_ref text；policy_basis text；idempotency_key text UNIQUE；created_at timestamptz。  
 约束：append-only；审批不可被覆盖；审批必须匹配具体提议版本和参数摘要。
 
-### 6.10 action_outcomes — 行动结果（DESIGNED）
+### 6.10 action_outcomes — 行动结果（LIVE_EMPTY）
 
 字段：outcome_id uuid PK；action_id uuid FK；result_class text（succeeded/failed/partial/unknown）；result_summary text；evidence_refs text[]；rollback_ref text nullable；occurred_at timestamptz；created_at timestamptz。  
 约束：仅记录真实执行结果；没有执行证据时结果必须为 unknown。
@@ -588,7 +658,7 @@ erDiagram
 字段：learning_review_id uuid PK；learning_id uuid FK；decision text（accepted/rejected/inconclusive）；reviewer_class text；evidence_ref text；rollback_plan_ref text nullable；idempotency_key text UNIQUE；created_at timestamptz。  
 约束：高影响人格/价值/身份变化必须用户明确批准；审核是追加记录；不删除旧版本。
 
-### 6.13 governance_audit — 统一治理审计（DESIGNED）
+### 6.13 governance_audit — 统一治理审计（LIVE_EMPTY）
 
 字段：audit_id uuid PK；actor_class text；actor_ref text nullable；action text；resource_type text；resource_ref text nullable；decision text（allow/deny/review_required）；policy_code text；reason_code text；evidence_refs text[]；privacy_scope text；idempotency_key text UNIQUE；created_at timestamptz。  
 用途：记录授权/拒绝、证据不足、隐私边界、审批、回滚等治理结果。  
@@ -697,8 +767,10 @@ erDiagram
 
 ### Phase 5 — 行动与治理
 
-- [ ] 建立 action_proposals、action_reviews、action_outcomes、governance_audit。
-- [ ] 先支持提议和审计，不默认开放自动执行。
+- [x] 建立 action_proposals、action_reviews、action_outcomes、governance_audit（migration 202612191446xx；实际版本见 Supabase migration history）。
+- [x] RLS、service_role SELECT/INSERT、append-only guards、cognitive_events.audit_id 外键已核验。
+- [x] action_outcomes 写入必须匹配最新 owner approved 审批；合成事务验证无审批拒绝、有审批通过、审计引用有效，随后 ROLLBACK。
+- [x] 仅支持数据层提议/审批/结果/审计，不启用外部执行器或自动行动。
 - [ ] 所有高影响写操作需要显式审批；失败关闭。
 
 ### Phase 6 — 学习与可逆演化
@@ -731,7 +803,7 @@ erDiagram
 
 | 项目 | 2026-12-19 生产观测 |
 |---|---:|
-| mia_brain 表 | 16 |
+| mia_brain 表 | 20 |
 | identity_mappings | 1 |
 | identity_versions | 6（approved 6） |
 | personality_versions | 6（approved 1 / candidate 5） |
@@ -746,7 +818,8 @@ erDiagram
 | cognitive_state_versions / concept_nodes / concept_edges | 0 / 0 / 0（结构已部署） |
 | goal_records / goal_events | 0 / 0（结构已部署） |
 | world_entities / world_relation_edges | 0 / 0（结构已部署） |
-| migration history | 14 项 Brain V2 相关迁移记录 |
+| action_proposals / action_reviews / action_outcomes / governance_audit | 0 / 0 / 0 / 0（结构已部署） |
+| migration history | 15 项 Brain V2 相关迁移记录 |
 | 后台任务 | 本蓝图不创建、不授权创建 |
 
-**Phase 4 部署记录（2026-12-19）：** world_entities / world_relation_edges 已部署，采用 owner_resident_id 作用域和复合外键隔离不同主体的图谱；合成事务测试验证跨主体关系拒绝与不可变性，回滚后保持空表。没有迁移或复制现有关系事实。\n\n**Phase 3 部署记录（2026-12-19）：** 目标定义与生命周期账本 goal_records / goal_events 已部署，均为空；情绪/价值采用统一事件账本和版本化状态快照，不另建重复表。合成事务测试验证追加、证据门槛和回滚。没有自动生成目标或新增后台任务。\n\n**Phase 2 部署记录（2026-12-19）：** 三张认知状态/概念图谱表已在生产创建；没有插入任何真实或合成长期数据，没有新增 RPC、模型调用、聊天查询或后台任务。权限、append-only、复合外键及事务回滚测试通过。\n\n**最终验收定义：** 八个脑区都有明确数据契约、来源与权限边界；所有需要独立生命周期的对象都有版本/审核/审计关系；真实聊天闭环经过浏览器和数据库验证；资源预算满足聊天优先；没有后台常驻任务。仅仅创建表不算完成全脑建设。
+**Phase 5 部署记录（2026-12-19）：** action_proposals、action_reviews、action_outcomes、governance_audit 已部署；行动结果写入前必须存在最新 owner approved 审批，cognitive_events.audit_id 已建立外键。合成事务验证审批门槛、审计引用和回滚；所有表为空，没有启用任何实际外部行动。\n\n**Phase 4 部署记录（2026-12-19）：** world_entities / world_relation_edges 已部署，采用 owner_resident_id 作用域和复合外键隔离不同主体的图谱；合成事务测试验证跨主体关系拒绝与不可变性，回滚后保持空表。没有迁移或复制现有关系事实。\n\n**Phase 3 部署记录（2026-12-19）：** 目标定义与生命周期账本 goal_records / goal_events 已部署，均为空；情绪/价值采用统一事件账本和版本化状态快照，不另建重复表。合成事务测试验证追加、证据门槛和回滚。没有自动生成目标或新增后台任务。\n\n**Phase 2 部署记录（2026-12-19）：** 三张认知状态/概念图谱表已在生产创建；没有插入任何真实或合成长期数据，没有新增 RPC、模型调用、聊天查询或后台任务。权限、append-only、复合外键及事务回滚测试通过。\n\n**最终验收定义：** 八个脑区都有明确数据契约、来源与权限边界；所有需要独立生命周期的对象都有版本/审核/审计关系；真实聊天闭环经过浏览器和数据库验证；资源预算满足聊天优先；没有后台常驻任务。仅仅创建表不算完成全脑建设。

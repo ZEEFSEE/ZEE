@@ -4,6 +4,8 @@
 **Version:** 2.0.0-foundation  
 **Operating principle:** chat priority, backend stillness, on-demand operation.
 
+**Full architecture reference:** [MIA Brain V2 — Full Architecture & Data Dictionary V1.0](./MIA-BRAIN-V2-FULL-ARCHITECTURE-DATA-DICTIONARY-V1.md)
+
 ## Current deployment state (2026-12-17)
 
 The initial private event ledger and a minimal private chat runtime have been deployed to the new Supabase project `oqhdqdigxugbwblgkknb`. The Mia standalone chat page now targets this isolated runtime. The chat path supports custom password login, HMAC session tokens, bounded session-scoped history, an idempotent `Mia Brain V2 Genesis` history boundary, AGNES-only streaming replies, and append-only chat-message storage. The new genesis session is separate from earlier sessions; earlier records remain preserved and are not loaded into the new chat context. The deployed `mia-chat` v7 preserves the AGNES-only seven-brain/eight-dimension guidance, caps normal model-context history reads at 20 messages (100 for duplicate recovery and UI history), and appends one bounded private cognitive event after a successful chat turn. The event stores only character counts, context count, continuity status, and opaque message references—not message text. It adds no model call, background work, emotion inference, long-term memory write, or permanent personality mutation.

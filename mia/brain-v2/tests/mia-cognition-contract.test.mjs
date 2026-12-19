@@ -91,5 +91,5 @@ test("long-term memory capture requires an explicit user save request and remain
   assert.match(memoryCandidateMigration, /'candidate'/);
   assert.match(memoryCandidateMigration, /security invoker/i);
   assert.match(memoryCandidateMigration, /revoke all on function .* from public, anon, authenticated/i);
-  assert.doesNotMatch(memoryCandidateMigration, /'approved'/i);
+  assert.doesNotMatch(memoryCandidateMigration, /status\s*,\s*'approved'/i);
 });

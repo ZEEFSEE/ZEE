@@ -157,7 +157,7 @@ function continuityPrompt(context: any): string {
   return JSON.stringify(packet).slice(0, 9000);
 }
 function explicitMemoryRequest(message: string): string | null {
-  const match = message.trim().match(/^(?:请)?(?:帮我)?(?:记住|保存为记忆|把这条记下来)[：:，,\\s]+([\\s\\S]{1,1900})$/);
+  const match = message.trim().match(/^(?:请)?(?:帮我)?(?:记住|保存为记忆|把这条记下来)[：:，,\s]+([\s\S]{1,1900})$/);
   return match ? match[1].trim() : null;
 }
 

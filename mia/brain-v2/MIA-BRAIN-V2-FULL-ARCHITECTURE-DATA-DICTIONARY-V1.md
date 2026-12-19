@@ -373,6 +373,48 @@ flowchart TD
 **关系/保护：** goal_id + resident_id 外键；完成/取消/冲突事件需要证据，或由 OWNER 明确决定；append-only trigger；RLS enabled；service_role SELECT/INSERT only。  
 **当前数据：** 0 条。目标状态由事件历史推导，不直接覆盖目标记录。
 
+
+### 2.15 world_entities — 主体私有世界实体（LIVE_EMPTY）
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| entity_id | uuid PK | 实体 ID |
+| owner_resident_id | text | 图谱所属主体 |
+| entity_type | text | person / place / object / organization / event / virtual_scene / knowledge_source |
+| display_label | text | 实体名称 |
+| attributes | jsonb | 扩展属性对象 |
+| provenance_class | text | USER_STATED / VERIFIED_RECORD / DERIVED / MODEL_ESTIMATE / UNKNOWN |
+| evidence_refs | text[] | 来源证据 |
+| confidence | numeric | 0–1 置信度 |
+| uncertainty | text nullable | UNKNOWN 时必填 |
+| privacy_scope | text | 隐私范围，默认 private |
+| idempotency_key | text UNIQUE | 幂等键 |
+| created_at | timestamptz | 创建时间 |
+
+**关系/保护：** entity_id + owner_resident_id 唯一，供关系边复合外键引用；append-only trigger；RLS enabled；service_role SELECT/INSERT only。  
+**当前数据：** 0 条。没有自动导入人物、地点或私人信息。
+
+### 2.16 world_relation_edges — 主体私有世界关系边（LIVE_EMPTY）
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| world_edge_id | uuid PK | 世界关系边 ID |
+| owner_resident_id | text | 图谱所属主体 |
+| subject_entity_id | uuid FK | 关系主体实体 |
+| relation_type | text | 关系类型 |
+| object_entity_id | uuid FK | 关系对象实体 |
+| valid_from / valid_to | timestamptz nullable | 关系有效时间范围 |
+| provenance_class | text | 证据类别 |
+| evidence_refs | text[] | 来源证据 |
+| confidence | numeric | 0–1 置信度 |
+| uncertainty | text nullable | UNKNOWN 时必填 |
+| privacy_scope | text | 隐私范围 |
+| idempotency_key | text UNIQUE | 幂等键 |
+| created_at | timestamptz | 创建时间 |
+
+**关系/保护：** subject/object 与 owner_resident_id 复合外键，禁止跨主体关系边；append-only trigger；RLS enabled；service_role SELECT/INSERT only。  
+**当前数据：** 0 条。现有 relationship_facts 不迁移、不覆盖；新世界图谱独立、按需建设。
+
 ---
 
 ## 3. 现有 RPC / 服务入口
@@ -510,13 +552,13 @@ erDiagram
 字段：goal_event_id uuid PK；goal_id uuid FK；resident_id text；event_type text（proposed/accepted/progressed/paused/completed/cancelled/conflicted）；event_payload jsonb；evidence_refs text[]；actor_class text；confidence numeric；uncertainty text nullable；idempotency_key text UNIQUE；occurred_at timestamptz；created_at timestamptz。  
 约束：目标完成、取消、暂停必须有证据或明确用户指令；目标不能绕过统一治理触发外部行动。
 
-### 6.6 world_entities — 世界实体（DESIGNED）
+### 6.6 world_entities — 世界实体（LIVE_EMPTY）
 
 字段：entity_id uuid PK；owner_resident_id text；entity_type text；display_label text；attributes jsonb；provenance_class text；evidence_refs text[]；confidence numeric；uncertainty text nullable；privacy_scope text；created_at timestamptz。  
 用途：表示人物（仅可记录合法、必要、已知信息）、地点、对象、组织、事件、虚拟场景等。  
 约束：主体私人信息默认 private；家庭关系不自动授予私人记忆读取权。
 
-### 6.7 world_relation_edges — 世界关系边（DESIGNED）
+### 6.7 world_relation_edges — 世界关系边（LIVE_EMPTY）
 
 字段：world_edge_id uuid PK；owner_resident_id text；subject_entity_id uuid FK；relation_type text；object_entity_id uuid FK；valid_from timestamptz nullable；valid_to timestamptz nullable；provenance_class text；evidence_refs text[]；confidence numeric；uncertainty text nullable；privacy_scope text；idempotency_key text UNIQUE；created_at timestamptz。  
 用途：将现有 relationship_facts 保留为主体关系事实来源，逐步把非主体实体纳入可追溯世界图谱；不得无审查批量复制旧数据。
@@ -647,8 +689,10 @@ erDiagram
 
 ### Phase 4 — 世界关系图谱
 
-- [ ] 建立 world_entities、world_relation_edges。
-- [ ] 保留现有 relationship_facts，不批量复制私人数据。
+- [x] 建立 world_entities、world_relation_edges（migration 202612191445xx；实际版本见 Supabase migration history）；两张表均为空。
+- [x] RLS、service_role SELECT/INSERT、append-only trigger、同主体复合外键已核验。
+- [x] 合成事务测试验证合法关系边、跨主体关系拒绝、原实体不可更新；ROLLBACK 后两张表仍为 0 行。
+- [x] 保留现有 relationship_facts，不批量复制私人数据。
 - [ ] 共享边必须有 scope、证据和接收方授权。
 
 ### Phase 5 — 行动与治理
@@ -687,7 +731,7 @@ erDiagram
 
 | 项目 | 2026-12-19 生产观测 |
 |---|---:|
-| mia_brain 表 | 14 |
+| mia_brain 表 | 16 |
 | identity_mappings | 1 |
 | identity_versions | 6（approved 6） |
 | personality_versions | 6（approved 1 / candidate 5） |
@@ -701,7 +745,8 @@ erDiagram
 | mia-chat-auth Edge Function | v1 ACTIVE |
 | cognitive_state_versions / concept_nodes / concept_edges | 0 / 0 / 0（结构已部署） |
 | goal_records / goal_events | 0 / 0（结构已部署） |
-| migration history | 13 项 Brain V2 相关迁移记录 |
+| world_entities / world_relation_edges | 0 / 0（结构已部署） |
+| migration history | 14 项 Brain V2 相关迁移记录 |
 | 后台任务 | 本蓝图不创建、不授权创建 |
 
-**Phase 3 部署记录（2026-12-19）：** 目标定义与生命周期账本 goal_records / goal_events 已部署，均为空；情绪/价值采用统一事件账本和版本化状态快照，不另建重复表。合成事务测试验证追加、证据门槛和回滚。没有自动生成目标或新增后台任务。\n\n**Phase 2 部署记录（2026-12-19）：** 三张认知状态/概念图谱表已在生产创建；没有插入任何真实或合成长期数据，没有新增 RPC、模型调用、聊天查询或后台任务。权限、append-only、复合外键及事务回滚测试通过。\n\n**最终验收定义：** 八个脑区都有明确数据契约、来源与权限边界；所有需要独立生命周期的对象都有版本/审核/审计关系；真实聊天闭环经过浏览器和数据库验证；资源预算满足聊天优先；没有后台常驻任务。仅仅创建表不算完成全脑建设。
+**Phase 4 部署记录（2026-12-19）：** world_entities / world_relation_edges 已部署，采用 owner_resident_id 作用域和复合外键隔离不同主体的图谱；合成事务测试验证跨主体关系拒绝与不可变性，回滚后保持空表。没有迁移或复制现有关系事实。\n\n**Phase 3 部署记录（2026-12-19）：** 目标定义与生命周期账本 goal_records / goal_events 已部署，均为空；情绪/价值采用统一事件账本和版本化状态快照，不另建重复表。合成事务测试验证追加、证据门槛和回滚。没有自动生成目标或新增后台任务。\n\n**Phase 2 部署记录（2026-12-19）：** 三张认知状态/概念图谱表已在生产创建；没有插入任何真实或合成长期数据，没有新增 RPC、模型调用、聊天查询或后台任务。权限、append-only、复合外键及事务回滚测试通过。\n\n**最终验收定义：** 八个脑区都有明确数据契约、来源与权限边界；所有需要独立生命周期的对象都有版本/审核/审计关系；真实聊天闭环经过浏览器和数据库验证；资源预算满足聊天优先；没有后台常驻任务。仅仅创建表不算完成全脑建设。

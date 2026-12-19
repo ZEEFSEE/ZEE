@@ -6,6 +6,7 @@ const source = await readFile(new URL("../functions/mia-chat/index.ts", import.m
 const migration = await readFile(new URL("../migrations/mia_brain_v2_private_chat_storage.sql", import.meta.url), "utf8");
 const eventMigration = await readFile(new URL("../migrations/mia_brain_chat_turn_event_append.sql", import.meta.url), "utf8");
 const memoryCandidateMigration = await readFile(new URL("../migrations/mia_brain_explicit_memory_candidate.sql", import.meta.url), "utf8");
+const memoryReviewMigration = await readFile(new URL("../migrations/mia_brain_memory_review_and_recall.sql", import.meta.url), "utf8");
 
 test("Mia chat uses the seven-brain eight-dimension cognitive guidance", () => {
   for (const id of [
@@ -92,4 +93,25 @@ test("long-term memory capture requires an explicit user save request and remain
   assert.match(memoryCandidateMigration, /security invoker/i);
   assert.match(memoryCandidateMigration, /revoke all on function .* from public, anon, authenticated/i);
   assert.doesNotMatch(memoryCandidateMigration, /status\s*,\s*'approved'/i);
+});
+
+\ntest("memory approval is explicit, append-only, and sourced from a user confirmation message", () => {
+  assert.match(source, /function explicitMemoryConfirmation/);
+  assert.match(source, /mia_brain_append_memory_review/);
+  assert.match(source, /memory_review_saved/);
+  assert.match(memoryReviewMigration, /OWNER_EXPLICIT_CONFIRMATION/);
+  assert.match(memoryReviewMigration, /memory_reviews_append_only/);
+  assert.match(memoryReviewMigration, /from public, anon, authenticated/i);
+  assert.match(memoryReviewMigration, /p_confirmation_message_id/);
+  assert.match(memoryReviewMigration, /m\.role = 'user'/);
+  assert.doesNotMatch(memoryReviewMigration, /update mia_brain\.memory_items/i);
+});
+
+test("only ledger-approved candidates enter bounded continuity recall", () => {
+  assert.match(memoryReviewMigration, /mia_brain_get_approved_memories/);
+  assert.match(memoryReviewMigration, /mr\.decision = 'approved'/);
+  assert.match(memoryReviewMigration, /'status', 'approved'/);
+  assert.match(memoryReviewMigration, /'full_history_scan', false/);
+  assert.match(memoryReviewMigration, /'background_jobs', false/);
+  assert.match(memoryReviewMigration, /limit greatest\(1, least\(coalesce\(p_memory_limit, 6\), 6\)\)/);
 });

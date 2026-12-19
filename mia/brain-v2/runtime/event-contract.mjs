@@ -23,6 +23,9 @@ export const PROTOCEPTIONS = Object.freeze({
 });
 
 const SCOPES = new Set(["private", "session", "family", "world_public", "system_internal"]);
+const RESIDENT_KINDS = new Set(["AI_AGENT", "PERSON", "SYSTEM"]);
+const RETENTION_CLASSES = new Set(["ephemeral", "private_operational", "private_memory", "family_shared", "public_approved", "security_audit"]);
+const EVENT_SCHEMA_VERSION = "zhi.mia.cognitive-event.v2";
 const own = (value, key) => Object.prototype.hasOwnProperty.call(value, key);
 const nonEmpty = value => typeof value === "string" && value.trim().length > 0;
 
@@ -39,6 +42,27 @@ export function validateCognitiveEvent(event) {
   const errors = [];
   if (!event || typeof event !== "object" || Array.isArray(event)) {
     return { valid: false, errors: [issue("INVALID_EVENT", "$", "Event must be an object")] };
+  }
+
+  if (event.schema_version !== EVENT_SCHEMA_VERSION) {
+    errors.push(issue("INVALID_SCHEMA_VERSION", "schema_version", "Event must use the current versioned V2 envelope"));
+  }
+  if (!RESIDENT_KINDS.has(event.resident_kind)) {
+    errors.push(issue("INVALID_RESIDENT_KIND", "resident_kind", "resident_kind must be AI_AGENT, PERSON, or SYSTEM"));
+  }
+  if (!nonEmpty(event.consent_or_policy_basis)) {
+    errors.push(issue("MISSING_POLICY_BASIS", "consent_or_policy_basis", "An explicit consent or policy basis is required"));
+  }
+  if (!RETENTION_CLASSES.has(event.retention_class)) {
+    errors.push(issue("INVALID_RETENTION_CLASS", "retention_class", "Unknown retention class"));
+  }
+  if (!Array.isArray(event.recipient_subjects) ||
+      event.recipient_subjects.some(value => !nonEmpty(value)) ||
+      new Set(event.recipient_subjects).size !== event.recipient_subjects.length) {
+    errors.push(issue("INVALID_RECIPIENTS", "recipient_subjects", "Recipients must be a unique array of non-empty subject IDs"));
+  }
+  if (event.audit_id !== undefined && event.audit_id !== null && !nonEmpty(event.audit_id)) {
+    errors.push(issue("INVALID_AUDIT_ID", "audit_id", "audit_id must be a non-empty reference or null"));
   }
 
   for (const key of ["event_id", "resident_id", "source", "event_type", "idempotency_key"]) {

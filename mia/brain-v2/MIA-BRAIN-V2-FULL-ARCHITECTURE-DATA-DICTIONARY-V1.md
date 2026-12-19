@@ -275,7 +275,7 @@ flowchart TD
 | mia_chat_append_message | p_owner_id text, p_session_id uuid, p_role text, p_content text, p_client_request_id text | 幂等追加聊天消息 | LIVE |
 | mia_chat_history | p_owner_id text, p_limit integer, p_session_id uuid, p_include_continuity boolean, p_memory_query text | 一次返回有界聊天历史及按需连续性上下文 | LIVE |
 | mia_chat_start_genesis | p_owner_id text | 建立新的聊天历史边界 | LIVE |
-| mia_brain_append_chat_turn_event | p_session_id text, p_idempotency_key text, p_user_message_id text, p_assistant_message_id text, p_user_message_chars integer, p_assistant_message_chars integer, p_context_message_count integer, p_continuity_status text | 成功聊天后的有界认知事件 | LIVE |
+| mia_brain_append_chat_turn_event | p_session_id text, p_idempotency_key text, p_user_message_id text, p_assistant_message_id text, p_user_message_chars integer, p_assistant_message_chars integer, p_context_message_count integer, p_continuity_status text | 成功聊天后的有界 V2 OBSERVED 认知事件 | LIVE（V2 RPC 已部署，首个真实 V2 事件待验收） |
 | mia_brain_append_memory_candidate | p_memory_type text, p_content text, p_source_message_id uuid, p_idempotency_key text | 仅对用户明确“记住”请求创建候选 | LIVE |
 | mia_brain_append_memory_review | p_content text, p_confirmation_message_id uuid, p_idempotency_key text | 对精确匹配的候选执行用户明确确认 | LIVE |
 | mia_brain_get_approved_memories | p_resident_id text, p_memory_query text, p_memory_limit integer | 只检索审核账本已批准记忆 | LIVE |
@@ -516,11 +516,11 @@ erDiagram
 
 ### Phase 1 — 事件契约对齐（优先）
 
-- [ ] 为 cognitive_events 增加 schema_version、resident_kind、evidence_class 等兼容字段。
-- [ ] 为共享/高影响事件增加 consent_or_policy_basis、retention_class、recipient_subjects、audit_id（按需要可空）。
-- [ ] 升级写入 RPC 与 JSON Schema，旧事件不得被猜测分类；历史行用 UNKNOWN/legacy 标识或保持 nullable，需在迁移中明确。
-- [ ] 合约测试覆盖字段、证据、隐私、幂等、UNKNOWN、SIMULATED。
-- [ ] 不增加新查询、不改 AGNES 请求/回复、不新增后台任务。
+- [x] 为 cognitive_events 增加 schema_version、resident_kind、evidence_class 等兼容字段（migration 20261219144104）。
+- [x] 为共享/高影响事件增加 consent_or_policy_basis、retention_class、recipient_subjects、audit_id（按需要可空）。
+- [x] 升级写入 RPC 与 JSON Schema；旧事件保留 legacy.v1，未猜测或回填证据类别。
+- [x] 更新纯函数事件验证器和合约测试，覆盖新治理字段；GitHub Actions 结果待本次提交完成后核验。
+- [x] 不增加新查询、不改 AGNES 请求/回复、不新增后台任务。
 
 ### Phase 2 — 连续性状态快照与认知概念
 
@@ -583,12 +583,12 @@ erDiagram
 | relationship_facts | 12（approved 12） |
 | memory_items | 0 |
 | memory_reviews | 0 |
-| cognitive_events | 18（cognition 17 / continuity 1） |
+| cognitive_events | 20（cognition 19 / continuity 1；当前均为 legacy.v1） |
 | chat_sessions | 2 |
 | chat_messages | 116 |
 | mia-chat Edge Function | v9 ACTIVE |
 | mia-chat-auth Edge Function | v1 ACTIVE |
-| migration history | 10 项 Brain V2 相关迁移记录 |
+| migration history | 11 项 Brain V2 相关迁移记录 |
 | 后台任务 | 本蓝图不创建、不授权创建 |
 
 **最终验收定义：** 八个脑区都有明确数据契约、来源与权限边界；所有需要独立生命周期的对象都有版本/审核/审计关系；真实聊天闭环经过浏览器和数据库验证；资源预算满足聊天优先；没有后台常驻任务。仅仅创建表不算完成全脑建设。

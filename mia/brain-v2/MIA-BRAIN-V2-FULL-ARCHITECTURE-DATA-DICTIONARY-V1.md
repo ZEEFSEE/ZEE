@@ -218,11 +218,18 @@ flowchart TD
 | interpretation | text nullable | 解释文本 |
 | fact_summary | text nullable | 事实摘要 |
 | emotion_summary | text nullable | 情绪摘要 |
+| schema_version | text NOT NULL | 事件契约版本；旧记录默认为 legacy.v1 |
+| resident_kind | text nullable | AI_AGENT / PERSON / SYSTEM；旧记录未回填 |
+| evidence_class | text nullable | OBSERVED / USER_STATED / DERIVED / MODEL_ESTIMATE / SIMULATED / UNKNOWN；旧记录未回填 |
+| consent_or_policy_basis | text nullable | 分享或高影响操作的授权/策略依据 |
+| retention_class | text nullable | ephemeral / private_operational / private_memory / family_shared / public_approved / security_audit |
+| recipient_subjects | text[] NOT NULL | 明确授权的接收主体；默认空数组 |
+| audit_id | uuid nullable | 未来治理审计记录的可选关联 |
 | created_at | timestamptz | 写入时间 |
 
-**约束/索引：** brain_region、modality、privacy_scope、memory_status 有枚举检查；置信度 0–1；append-only 语义由写入权限与 RPC 约束实现；resident/time 与 resident/region/time 索引。  
-**当前数据：** 18 条：17 条 cognition，1 条 continuity。  
-**重要差距：** 现有数据库表还没有 event-contract-v2 中的 resident_kind、evidence_class、schema_version 等字段；必须先做兼容迁移和 RPC 契约升级，不能声称数据库已完整符合 JSON Schema。
+**约束/索引：** brain_region、modality、privacy_scope、memory_status 有枚举检查；置信度 0–1；新增 V2 专属检查确保必需字段、证据引用、UNKNOWN 不确定性、SIMULATED simulation_id 和 private memory scope；resident/time 与 resident/region/time 索引。  
+**当前数据：** 20 条：19 条 cognition，1 条 continuity；当前均为 legacy.v1，evidence_class 尚未回填（不猜测旧事件证据类别）。  
+**Phase 1 已部署：** 新增 schema_version、resident_kind、evidence_class、consent_or_policy_basis、retention_class、recipient_subjects、audit_id；更新聊天事件 RPC，使后续聊天事件按 V2 契约写入 OBSERVED / AI_AGENT / USER_INITIATED_CHAT / private_operational。旧事件保持 legacy.v1，不被改写。真实聊天产生的第一条 V2 事件仍待验收。
 
 ### 2.8 chat_sessions — 私有聊天会话（LIVE）
 

@@ -767,7 +767,7 @@ erDiagram
 
 ### Phase 5 — 行动与治理
 
-- [x] 建立 action_proposals、action_reviews、action_outcomes、governance_audit（migration 202612191446xx；实际版本见 Supabase migration history）。
+- [x] 建立 action_proposals、action_reviews、action_outcomes、governance_audit（migration 20261219144626）。
 - [x] RLS、service_role SELECT/INSERT、append-only guards、cognitive_events.audit_id 外键已核验。
 - [x] action_outcomes 写入必须匹配最新 owner approved 审批；合成事务验证无审批拒绝、有审批通过、审计引用有效，随后 ROLLBACK。
 - [x] 仅支持数据层提议/审批/结果/审计，不启用外部执行器或自动行动。

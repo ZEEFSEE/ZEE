@@ -329,6 +329,50 @@ flowchart TD
 **索引/保护：** source/target 索引；复合外键禁止跨主体概念边；append-only trigger；RLS enabled；service_role SELECT/INSERT only。  
 **当前数据：** 0 条。尚无概念知识图谱数据。
 
+
+### 2.13 goal_records — 目标定义（LIVE_EMPTY）
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| goal_id | uuid PK | 目标 ID |
+| resident_id | text | 所属 AI 主体 |
+| title / description | text | 目标标题与说明 |
+| origin | text | USER_REQUESTED / RESIDENT_PROPOSED / SYSTEM_REQUIRED |
+| priority | smallint | 1–5 优先级 |
+| success_criteria | jsonb | 成功条件对象 |
+| goal_constraints | jsonb | 目标边界和约束对象 |
+| created_by | text | 创建者类别/引用 |
+| provenance_class | text | 证据类别 |
+| evidence_refs | text[] | 来源证据 |
+| uncertainty | text nullable | UNKNOWN 时必填 |
+| privacy_scope | text | 隐私范围 |
+| idempotency_key | text UNIQUE | 幂等键 |
+| created_at | timestamptz | 创建时间 |
+
+**关系/保护：** goal_id + resident_id 唯一，供 goal_events 复合外键引用；append-only trigger；RLS enabled；service_role SELECT/INSERT only。  
+**当前数据：** 0 条。没有自动生成任何目标。
+
+### 2.14 goal_events — 目标生命周期事件（LIVE_EMPTY）
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| goal_event_id | uuid PK | 目标事件 ID |
+| goal_id | uuid FK | 对应目标 |
+| resident_id | text | 所属主体，与 goal_records 复合外键匹配 |
+| event_type | text | proposed / accepted / progressed / paused / completed / cancelled / conflicted |
+| event_payload | jsonb | 生命周期事件对象 |
+| evidence_refs | text[] | 证据引用 |
+| actor_class | text | OWNER / RESIDENT / SYSTEM |
+| confidence | numeric | 0–1 置信度 |
+| uncertainty | text nullable | 不确定性 |
+| privacy_scope | text | 隐私范围 |
+| idempotency_key | text UNIQUE | 幂等键 |
+| occurred_at | timestamptz | 事件发生时间 |
+| created_at | timestamptz | 写入时间 |
+
+**关系/保护：** goal_id + resident_id 外键；完成/取消/冲突事件需要证据，或由 OWNER 明确决定；append-only trigger；RLS enabled；service_role SELECT/INSERT only。  
+**当前数据：** 0 条。目标状态由事件历史推导，不直接覆盖目标记录。
+
 ---
 
 ## 3. 现有 RPC / 服务入口
@@ -455,13 +499,13 @@ erDiagram
 用途：定义、因果、包含、对比、支持、反驳、依赖等概念关系。  
 约束：删除/修正通过新增反证或 superseding edge 表达，不覆盖原始证据。
 
-### 6.4 goal_records — 目标定义（DESIGNED）
+### 6.4 goal_records — 目标定义（LIVE_EMPTY）
 
 字段：goal_id uuid PK；resident_id text；title text；description text；origin text（USER_REQUESTED / RESIDENT_PROPOSED / SYSTEM_REQUIRED）；priority smallint；success_criteria jsonb；constraints jsonb；created_by text；provenance_class text；evidence_refs text[]；privacy_scope text；idempotency_key text UNIQUE；created_at timestamptz。  
 关系：goal_events.goal_id → goal_records.goal_id。  
 约束：goal_records 保存目标定义；状态变化由 append-only goal_events 表达，不直接覆盖状态。
 
-### 6.5 goal_events — 目标生命周期事件（DESIGNED）
+### 6.5 goal_events — 目标生命周期事件（LIVE_EMPTY）
 
 字段：goal_event_id uuid PK；goal_id uuid FK；resident_id text；event_type text（proposed/accepted/progressed/paused/completed/cancelled/conflicted）；event_payload jsonb；evidence_refs text[]；actor_class text；confidence numeric；uncertainty text nullable；idempotency_key text UNIQUE；occurred_at timestamptz；created_at timestamptz。  
 约束：目标完成、取消、暂停必须有证据或明确用户指令；目标不能绕过统一治理触发外部行动。
@@ -643,7 +687,7 @@ erDiagram
 
 | 项目 | 2026-12-19 生产观测 |
 |---|---:|
-| mia_brain 表 | 12 |
+| mia_brain 表 | 14 |
 | identity_mappings | 1 |
 | identity_versions | 6（approved 6） |
 | personality_versions | 6（approved 1 / candidate 5） |
@@ -656,7 +700,8 @@ erDiagram
 | mia-chat Edge Function | v9 ACTIVE |
 | mia-chat-auth Edge Function | v1 ACTIVE |
 | cognitive_state_versions / concept_nodes / concept_edges | 0 / 0 / 0（结构已部署） |
-| migration history | 12 项 Brain V2 相关迁移记录 |
+| goal_records / goal_events | 0 / 0（结构已部署） |
+| migration history | 13 项 Brain V2 相关迁移记录 |
 | 后台任务 | 本蓝图不创建、不授权创建 |
 
-**Phase 2 部署记录（2026-12-19）：** 三张认知状态/概念图谱表已在生产创建；没有插入任何真实或合成长期数据，没有新增 RPC、模型调用、聊天查询或后台任务。权限、append-only、复合外键及事务回滚测试通过。\n\n**最终验收定义：** 八个脑区都有明确数据契约、来源与权限边界；所有需要独立生命周期的对象都有版本/审核/审计关系；真实聊天闭环经过浏览器和数据库验证；资源预算满足聊天优先；没有后台常驻任务。仅仅创建表不算完成全脑建设。
+**Phase 3 部署记录（2026-12-19）：** 目标定义与生命周期账本 goal_records / goal_events 已部署，均为空；情绪/价值采用统一事件账本和版本化状态快照，不另建重复表。合成事务测试验证追加、证据门槛和回滚。没有自动生成目标或新增后台任务。\n\n**Phase 2 部署记录（2026-12-19）：** 三张认知状态/概念图谱表已在生产创建；没有插入任何真实或合成长期数据，没有新增 RPC、模型调用、聊天查询或后台任务。权限、append-only、复合外键及事务回滚测试通过。\n\n**最终验收定义：** 八个脑区都有明确数据契约、来源与权限边界；所有需要独立生命周期的对象都有版本/审核/审计关系；真实聊天闭环经过浏览器和数据库验证；资源预算满足聊天优先；没有后台常驻任务。仅仅创建表不算完成全脑建设。

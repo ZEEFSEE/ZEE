@@ -255,12 +255,30 @@ async function handleAgnes(body: Record<string, unknown>, sessionId: string, cli
           p_owner_id: OWNER_ID, p_session_id: sessionId, p_role: "assistant",
           p_content: reply, p_client_request_id: clientRequestId + ":assistant",
         });
+        let cognitiveEventSaved = false;
+        try {
+          const cognitiveEvent = await rpc("mia_brain_append_chat_turn_event", {
+            p_session_id: sessionId,
+            p_idempotency_key: "mia-chat-turn:" + sessionId + ":" + clientRequestId,
+            p_user_message_id: typeof userAppend?.id === "string" ? userAppend.id : null,
+            p_assistant_message_id: typeof assistant?.id === "string" ? assistant.id : null,
+            p_user_message_chars: String(body.message || "").length,
+            p_assistant_message_chars: reply.length,
+            p_context_message_count: bounded.length,
+            p_continuity_status: continuityStatus,
+          });
+          cognitiveEventSaved = Boolean(cognitiveEvent?.idempotency_key);
+        } catch {
+          // Cognitive telemetry is best-effort; never interrupt a successful chat reply.
+          cognitiveEventSaved = false;
+        }
         const result = {
           ok: true, reply, chat_saved: true, memory_saved: false,
           session_id: sessionId, message: userAppend,
           assistant_message: assistant,
           identity: { name: "Mia" },
           continuity: { status: continuityStatus, identity_loaded: Boolean(continuityContext?.identity), personality_loaded: Boolean(continuityContext?.personality), relationship_count: continuityContext?.relationships?.length || 0, memory_count: continuityContext?.memories?.length || 0 },
+          cognitive_event_saved: cognitiveEventSaved,
         };
         emit(sseEvent("done", result));
       } catch (error) {

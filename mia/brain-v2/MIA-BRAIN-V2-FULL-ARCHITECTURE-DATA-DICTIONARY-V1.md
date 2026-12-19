@@ -839,6 +839,13 @@ erDiagram
 - 不恢复或使用 ZHI Core / zhi-core。
 - 不把设计文档、模拟数据或候选状态描述为生产已运行。
 
+### 10.1 最新数据库安全与性能审计
+
+- 22 张 mia_brain 表全部启用 RLS；anon / authenticated 均无 schema USAGE 和表 SELECT 权限，service_role 仅拥有服务端所需读写权限。
+- Supabase Security Advisor 的 22 条 RLS enabled / no policy 项为 INFO：私有 schema 刻意不提供客户端 policy；这不代表客户端可访问。继续以 schema grants + table grants + RLS 纵深保护。
+- 新增外键覆盖索引 migration：20261219144847。Performance Advisor 的 unindexed_foreign_keys 项已清零。
+- 当前仍有 26 条 unused_index INFO。多数索引服务于尚为空的候选/状态/世界图谱/行动/审核表；在数据量和实际查询尚未出现前不因“未使用”就盲目删除。后续按真实访问计划复核，避免无意义索引维护。
+
 ## 11. 当前审计快照
 
 | 项目 | 2026-12-19 生产观测 |
@@ -860,7 +867,7 @@ erDiagram
 | world_entities / world_relation_edges | 0 / 0（结构已部署） |
 | action_proposals / action_reviews / action_outcomes / governance_audit | 0 / 0 / 0 / 0（结构已部署） |
 | learning_candidates / learning_reviews | 0 / 0（结构已部署） |
-| migration history | 16 项 Brain V2 相关迁移记录 |
+| migration history | 17 项 Brain V2 相关迁移记录 |
 | 后台任务 | 本蓝图不创建、不授权创建 |
 
-**Phase 6 部署记录（2026-12-19）：** learning_candidates / learning_reviews 已部署，所有候选必须带证据，审核仅接受 owner 明确确认，已应用快照必须属于同一主体和脑区。合成事务验证候选审核、版本关联、跨主体拒绝和回滚；两张表保持空表，没有自动演化。\n\n**Phase 5 部署记录（2026-12-19）：** action_proposals、action_reviews、action_outcomes、governance_audit 已部署；行动结果写入前必须存在最新 owner approved 审批，cognitive_events.audit_id 已建立外键。合成事务验证审批门槛、审计引用和回滚；所有表为空，没有启用任何实际外部行动。\n\n**Phase 4 部署记录（2026-12-19）：** world_entities / world_relation_edges 已部署，采用 owner_resident_id 作用域和复合外键隔离不同主体的图谱；合成事务测试验证跨主体关系拒绝与不可变性，回滚后保持空表。没有迁移或复制现有关系事实。\n\n**Phase 3 部署记录（2026-12-19）：** 目标定义与生命周期账本 goal_records / goal_events 已部署，均为空；情绪/价值采用统一事件账本和版本化状态快照，不另建重复表。合成事务测试验证追加、证据门槛和回滚。没有自动生成目标或新增后台任务。\n\n**Phase 2 部署记录（2026-12-19）：** 三张认知状态/概念图谱表已在生产创建；没有插入任何真实或合成长期数据，没有新增 RPC、模型调用、聊天查询或后台任务。权限、append-only、复合外键及事务回滚测试通过。\n\n**最终验收定义：** 八个脑区都有明确数据契约、来源与权限边界；所有需要独立生命周期的对象都有版本/审核/审计关系；真实聊天闭环经过浏览器和数据库验证；资源预算满足聊天优先；没有后台常驻任务。仅仅创建表不算完成全脑建设。
+**Phase R 性能索引校准（2026-12-19）：** migration 20261219144847 为所有新增外键补齐覆盖索引；Supabase Performance Advisor 的 unindexed_foreign_keys 已清零。保留空表未来查询所需索引，当前 unused_index INFO 不代表故障，后续根据真实查询计划再做精简。\n\n**Phase 6 部署记录（2026-12-19）：** learning_candidates / learning_reviews 已部署，所有候选必须带证据，审核仅接受 owner 明确确认，已应用快照必须属于同一主体和脑区。合成事务验证候选审核、版本关联、跨主体拒绝和回滚；两张表保持空表，没有自动演化。\n\n**Phase 5 部署记录（2026-12-19）：** action_proposals、action_reviews、action_outcomes、governance_audit 已部署；行动结果写入前必须存在最新 owner approved 审批，cognitive_events.audit_id 已建立外键。合成事务验证审批门槛、审计引用和回滚；所有表为空，没有启用任何实际外部行动。\n\n**Phase 4 部署记录（2026-12-19）：** world_entities / world_relation_edges 已部署，采用 owner_resident_id 作用域和复合外键隔离不同主体的图谱；合成事务测试验证跨主体关系拒绝与不可变性，回滚后保持空表。没有迁移或复制现有关系事实。\n\n**Phase 3 部署记录（2026-12-19）：** 目标定义与生命周期账本 goal_records / goal_events 已部署，均为空；情绪/价值采用统一事件账本和版本化状态快照，不另建重复表。合成事务测试验证追加、证据门槛和回滚。没有自动生成目标或新增后台任务。\n\n**Phase 2 部署记录（2026-12-19）：** 三张认知状态/概念图谱表已在生产创建；没有插入任何真实或合成长期数据，没有新增 RPC、模型调用、聊天查询或后台任务。权限、append-only、复合外键及事务回滚测试通过。\n\n**最终验收定义：** 八个脑区都有明确数据契约、来源与权限边界；所有需要独立生命周期的对象都有版本/审核/审计关系；真实聊天闭环经过浏览器和数据库验证；资源预算满足聊天优先；没有后台常驻任务。仅仅创建表不算完成全脑建设。

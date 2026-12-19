@@ -156,6 +156,11 @@ function continuityPrompt(context: any): string {
   };
   return JSON.stringify(packet).slice(0, 9000);
 }
+function explicitMemoryRequest(message: string): string | null {
+  const match = message.trim().match(/^(?:请)?(?:帮我)?(?:记住|保存为记忆|把这条记下来)[：:，,\\s]+([\\s\\S]{1,1900})$/);
+  return match ? match[1].trim() : null;
+}
+
 function sseEvent(type: string, data: unknown) {
   return "data: " + JSON.stringify(type === "done" ? { type, data } : { type, ...data as object }) + "\n\n";
 }
@@ -272,8 +277,25 @@ async function handleAgnes(body: Record<string, unknown>, sessionId: string, cli
           // Cognitive telemetry is best-effort; never interrupt a successful chat reply.
           cognitiveEventSaved = false;
         }
+        let memoryCandidateSaved = false;
+        const requestedMemory = explicitMemoryRequest(String(body.message || ""));
+        if (requestedMemory && typeof userAppend?.id === "string") {
+          try {
+            const candidate = await rpc("mia_brain_append_memory_candidate", {
+              p_memory_type: "episodic",
+              p_content: requestedMemory,
+              p_source_message_id: userAppend.id,
+              p_idempotency_key: "mia-memory-candidate:" + userAppend.id,
+            });
+            memoryCandidateSaved = candidate?.saved === true && candidate?.status === "candidate";
+          } catch {
+            // Explicit memory capture is best-effort and never interrupts chat.
+            memoryCandidateSaved = false;
+          }
+        }
         const result = {
           ok: true, reply, chat_saved: true, memory_saved: false,
+          memory_candidate_saved: memoryCandidateSaved,
           session_id: sessionId, message: userAppend,
           assistant_message: assistant,
           identity: { name: "Mia" },

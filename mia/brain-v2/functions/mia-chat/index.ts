@@ -162,7 +162,7 @@ function explicitMemoryRequest(message: string): string | null {
 }
 
 function explicitMemoryConfirmation(message: string): string | null {
-  const match = message.trim().match(/^(?:我)?(?:确认记住|确认保存这条记忆|批准这条记忆)[：:，,\\s]+([\\s\\S]{1,1900})$/);
+  const match = message.trim().match(/^(?:我)?(?:确认记住|确认保存这条记忆|批准这条记忆)[：:，,\s]+([\s\S]{1,1900})$/);
   return match ? match[1].trim() : null;
 }
 \nfunction sseEvent(type: string, data: unknown) {

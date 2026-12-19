@@ -165,3 +165,7 @@ Four private tables are deployed: `action_proposals`, `action_reviews`, `action_
 
 ### Phase Q — Evidence-backed learning and review (deployed; empty by design)
 Two private tables are deployed: `learning_candidates` and `learning_reviews`. Learning candidates require evidence and are distinct from long-term memories. Reviews require explicit owner confirmation; any applied state snapshot must belong to the same resident and brain region. RLS, service_role SELECT/INSERT-only grants, append-only guards, and composite ownership references were verified. A synthetic transaction tested candidate creation, owner review, snapshot linkage, append-only rejection, cross-owner rejection, and rollback; all fixtures were removed by rollback. No candidate is auto-applied and no background evaluator is enabled.
+
+
+### Phase R — Foreign-key index and advisor pass (deployed)
+Migration `20261219144847` adds covering indexes for the new foreign-key paths. Supabase Performance Advisor now reports zero unindexed foreign keys. It still reports unused-index INFO entries because the newly created domain tables are intentionally empty and their planned query paths have not yet run; indexes are retained until real query plans justify pruning. Security Advisor's RLS-enabled/no-policy INFO is expected for the private `mia_brain` schema: anon/authenticated have no schema usage or table access, while server access is restricted to service_role.

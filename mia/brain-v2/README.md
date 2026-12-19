@@ -1,14 +1,14 @@
 # MIA Brain V2 — Unified Cognitive Architecture
 
-**Status:** architecture foundation plus an isolated AGNES chat slice deployed to the new Brain V2 project  
+**Status:** architecture foundation plus an isolated AGNES chat slice and explicit memory workflow deployed; full cognition remains staged  
 **Version:** 2.0.0-foundation  
 **Operating principle:** chat priority, backend stillness, on-demand operation.
 
 **Full architecture reference:** [MIA Brain V2 — Full Architecture & Data Dictionary V1.0](./MIA-BRAIN-V2-FULL-ARCHITECTURE-DATA-DICTIONARY-V1.md)
 
-## Current deployment state (2026-12-17)
+## Current deployment state (2026-12-19)
 
-The initial private event ledger and a minimal private chat runtime have been deployed to the new Supabase project `oqhdqdigxugbwblgkknb`. The Mia standalone chat page now targets this isolated runtime. The chat path supports custom password login, HMAC session tokens, bounded session-scoped history, an idempotent `Mia Brain V2 Genesis` history boundary, AGNES-only streaming replies, and append-only chat-message storage. The new genesis session is separate from earlier sessions; earlier records remain preserved and are not loaded into the new chat context. The deployed `mia-chat` v7 preserves the AGNES-only seven-brain/eight-dimension guidance, caps normal model-context history reads at 20 messages (100 for duplicate recovery and UI history), and appends one bounded private cognitive event after a successful chat turn. The event stores only character counts, context count, continuity status, and opaque message references—not message text. It adds no model call, background work, emotion inference, long-term memory write, or permanent personality mutation.
+The initial private event ledger and a minimal private chat runtime have been deployed to the new Supabase project `oqhdqdigxugbwblgkknb`. The Mia standalone chat page now targets this isolated runtime. The chat path supports custom password login, HMAC session tokens, bounded session-scoped history, an idempotent `Mia Brain V2 Genesis` history boundary, AGNES-only streaming replies, and append-only chat-message storage. The new genesis session is separate from earlier sessions; earlier records remain preserved and are not loaded into the new chat context. The deployed `mia-chat` v9 preserves AGNES-only generation, caps normal model-context history reads at 20 messages (100 for duplicate recovery and UI history), appends one bounded private cognitive event after a successful chat turn, and supports explicit memory-candidate capture plus separate owner confirmation. Chat-turn events store bounded metadata and opaque message references—not message text. Ordinary chat does not create long-term memory; explicit save/confirmation is required. No background worker or additional model call is introduced.
 
 This is a **chat runtime slice**, not completion of the full Brain V2. Old production identity, personality, chat history, memories, relationship records, inbox, and family services have not been migrated or modified. The new GitHub-derived identity baseline is connected; legacy historical memories and private records remain unimported. End-to-end live browser login and a user-observed AGNES conversation remain release gates. See [the deployment record](./database-deployment-record-2026-12-17.md) and the deployed [Edge Function sources](./functions/).
 
@@ -132,7 +132,7 @@ The `mia-chat` Edge Function is deployed as v7. After AGNES successfully complet
 
 
 ### Phase I — GitHub-derived identity and family baseline (deployed)
-The new database now contains six versioned AI identity baselines (Mia plus five children), six personality baselines (Mia approved as a user-directed design baseline; each child's repository-derived initial-tendency baseline remains a candidate), and 12 approved family relationship facts. Ken remains a human participant, not an AI agent. The long-term memory table remains empty. These records are new, provenance-labelled design facts—not restored historical personality snapshots or life memories. Current verified counts: identity_versions 6; personality_versions 6; relationship_facts 12; memory_items 0; cognitive_events 3.
+The new database now contains six versioned AI identity baselines (Mia plus five children), six personality baselines (Mia approved as a user-directed design baseline; each child's repository-derived initial-tendency baseline remains a candidate), and 12 approved family relationship facts. Ken remains a human participant, not an AI agent. The long-term memory table remains empty. These records are new, provenance-labelled design facts—not restored historical personality snapshots or life memories. Current verified counts (2026-12-19 audit): identity_versions 6; personality_versions 6; relationship_facts 12; memory_items 0; memory_reviews 0; cognitive_events 20; chat_sessions 2; chat_messages 116.
 
 
 ### Phase J — Explicit, evidence-linked memory candidates (deployed; approval remains manual)
@@ -141,3 +141,7 @@ A private service-role-only RPC now accepts a memory candidate only when the use
 
 ### Phase K — Append-only memory review and on-demand recall (deployed)
 Memory approval is stored in a separate append-only review ledger; original memory candidate rows are never updated. A candidate can enter recall only after a separate user confirmation message explicitly matches its content. The confirmation RPC verifies that its evidence is a real user message owned by the Mia chat owner. The continuity history RPC now retrieves only ledger-approved memories, scoped to the mapped Mia resident, with a six-item cap and the existing explicit-current-message query boundary. Candidate-aware indexes support this bounded lookup. No background worker, cron, polling, full-history scan, or additional model call is introduced.
+
+
+### Phase L — Versioned cognitive event contract alignment (deployed; first live V2 event pending)
+The production `mia_brain.cognitive_events` table now includes `schema_version`, `resident_kind`, `evidence_class`, `consent_or_policy_basis`, `retention_class`, `recipient_subjects`, and `audit_id`. V2-only constraints validate required metadata, evidence references, UNKNOWN uncertainty, SIMULATED evidence, and private-memory scope. Existing events remain labelled `legacy.v1`; no evidence class was guessed or backfilled. The existing `mia_brain_append_chat_turn_event` RPC keeps its input signature and now writes a V2 OBSERVED / AI_AGENT event with USER_INITIATED_CHAT basis and private_operational retention. The migration was applied as `20261219144104 mia_brain_event_contract_v2_alignment`. A synthetic RPC assertion ran inside a rollback test; no test event remained. Role checks confirmed service_role can execute while authenticated cannot, and anon/authenticated still lack schema USAGE. A real post-migration Mia chat turn is still required to observe the first persisted V2 event.

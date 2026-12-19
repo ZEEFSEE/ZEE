@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 const source = await readFile(new URL("../functions/mia-chat/index.ts", import.meta.url), "utf8");
 const migration = await readFile(new URL("../migrations/mia_brain_v2_private_chat_storage.sql", import.meta.url), "utf8");
 const eventMigration = await readFile(new URL("../migrations/mia_brain_chat_turn_event_append.sql", import.meta.url), "utf8");
+const memoryCandidateMigration = await readFile(new URL("../migrations/mia_brain_explicit_memory_candidate.sql", import.meta.url), "utf8");
 
 test("Mia chat uses the seven-brain eight-dimension cognitive guidance", () => {
   for (const id of [
@@ -76,4 +77,19 @@ test("successful chat turns append one bounded private event without copying mes
   assert.match(eventMigration, /'long_term_memory_created', false/);
   assert.match(eventMigration, /revoke all on function .* from public, anon, authenticated/i);
   assert.doesNotMatch(eventMigration, /p_message_content|p_raw_message|insert into mia_brain\.memory_items/i);
+});
+
+
+test("long-term memory capture requires an explicit user save request and remains a candidate", () => {
+  assert.match(source, /function explicitMemoryRequest/);
+  assert.match(source, /mia_brain_append_memory_candidate/);
+  assert.match(source, /memory_candidate_saved/);
+  assert.match(source, /p_idempotency_key: "mia-memory-candidate:" \+ userAppend\.id/);
+  assert.match(source, /memory_saved: false/);
+  assert.match(source, /requestedMemory && typeof userAppend\?\.id === "string"/);
+  assert.match(memoryCandidateMigration, /'USER_STATED'/);
+  assert.match(memoryCandidateMigration, /'candidate'/);
+  assert.match(memoryCandidateMigration, /security invoker/i);
+  assert.match(memoryCandidateMigration, /revoke all on function .* from public, anon, authenticated/i);
+  assert.doesNotMatch(memoryCandidateMigration, /'approved'/i);
 });

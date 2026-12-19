@@ -161,7 +161,11 @@ function explicitMemoryRequest(message: string): string | null {
   return match ? match[1].trim() : null;
 }
 
-function sseEvent(type: string, data: unknown) {
+function explicitMemoryConfirmation(message: string): string | null {
+  const match = message.trim().match(/^(?:我)?(?:确认记住|确认保存这条记忆|批准这条记忆)[：:，,\\s]+([\\s\\S]{1,1900})$/);
+  return match ? match[1].trim() : null;
+}
+\nfunction sseEvent(type: string, data: unknown) {
   return "data: " + JSON.stringify(type === "done" ? { type, data } : { type, ...data as object }) + "\n\n";
 }
 async function handleAgnes(body: Record<string, unknown>, sessionId: string, clientRequestId: string) {
@@ -293,9 +297,25 @@ async function handleAgnes(body: Record<string, unknown>, sessionId: string, cli
             memoryCandidateSaved = false;
           }
         }
+        let memoryApproved = false;
+        const confirmedMemory = explicitMemoryConfirmation(String(body.message || ""));
+        if (confirmedMemory && typeof userAppend?.id === "string") {
+          try {
+            const review = await rpc("mia_brain_append_memory_review", {
+              p_content: confirmedMemory,
+              p_confirmation_message_id: userAppend.id,
+              p_idempotency_key: "mia-memory-review:" + userAppend.id,
+            });
+            memoryApproved = review?.approved === true;
+          } catch {
+            // Approval is best-effort; it never interrupts a successful chat reply.
+            memoryApproved = false;
+          }
+        }
         const result = {
-          ok: true, reply, chat_saved: true, memory_saved: false,
+          ok: true, reply, chat_saved: true, memory_saved: memoryApproved,
           memory_candidate_saved: memoryCandidateSaved,
+          memory_review_saved: memoryApproved,
           session_id: sessionId, message: userAppend,
           assistant_message: assistant,
           identity: { name: "Mia" },

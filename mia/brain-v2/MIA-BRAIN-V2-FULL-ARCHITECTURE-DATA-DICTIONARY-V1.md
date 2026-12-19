@@ -71,7 +71,7 @@ flowchart TD
 
 ---
 
-## 2. 生产数据库现状：已部署的 9 张表
+## 2. 生产数据库现状：已部署的 12 张表
 
 审计来源：Supabase 实际表结构、列、行数、索引、触发器、角色权限和迁移历史。所有下列表均位于私有 schema `mia_brain`，均已启用 RLS。
 
@@ -263,6 +263,72 @@ flowchart TD
 **权限：** service_role SELECT / INSERT；无 UPDATE / DELETE。  
 **当前数据：** 116 条。消息正文属于私人数据，不应复制到 GitHub 设计文件或普通审计日志。
 
+
+### 2.10 cognitive_state_versions — 认知状态版本快照（LIVE_EMPTY）
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| snapshot_id | uuid PK | 快照版本 ID |
+| resident_id | text | 所属 AI 主体 |
+| brain_region | text | 七个认知脑区之一；不包含横向 perception 和治理底座 |
+| revision_no | integer | 同一主体/脑区内递增版本 |
+| parent_snapshot_id | uuid nullable | 同一主体、同一脑区的父版本，自引用复合外键 |
+| state_payload | jsonb | 状态对象 |
+| provenance_class | text | USER_STATED / VERIFIED_RECORD / DERIVED / MODEL_ESTIMATE / UNKNOWN |
+| evidence_refs | text[] | 来源证据 |
+| confidence | numeric | 0–1 置信度 |
+| uncertainty | text nullable | UNKNOWN 时必填 |
+| privacy_scope | text | private / session / family / world_public / system_internal |
+| approval_status | text | candidate / approved / rejected |
+| idempotency_key | text UNIQUE | 幂等键 |
+| created_at | timestamptz | 创建时间 |
+
+**索引/保护：** resident/brain_region/revision 最新索引、parent 索引；append-only trigger；RLS enabled；service_role SELECT/INSERT only；客户端无访问权限。  
+**当前数据：** 0 条。表已部署，但没有运行时写入和人格/状态更新。
+
+### 2.11 concept_nodes — 概念节点（LIVE_EMPTY）
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| concept_id | uuid PK | 概念 ID |
+| resident_id | text | 概念所属主体 |
+| canonical_label | text | 规范概念名称 |
+| definition | text | 定义 |
+| concept_type | text | 概念类型 |
+| attributes | jsonb | 扩展属性对象 |
+| status | text | candidate / approved / rejected |
+| provenance_class | text | USER_STATED / VERIFIED_RECORD / DERIVED / MODEL_ESTIMATE / UNKNOWN |
+| evidence_refs | text[] | 来源证据 |
+| confidence | numeric | 0–1 置信度 |
+| uncertainty | text nullable | UNKNOWN 时必填 |
+| privacy_scope | text | 隐私范围 |
+| idempotency_key | text UNIQUE | 幂等键 |
+| created_at | timestamptz | 创建时间 |
+
+**索引/保护：** resident + lower(canonical_label) 唯一索引、resident/status 索引；append-only trigger；RLS enabled；service_role SELECT/INSERT only。  
+**当前数据：** 0 条。候选概念不自动成为批准知识。
+
+### 2.12 concept_edges — 概念关系边（LIVE_EMPTY）
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| edge_id | uuid PK | 关系边 ID |
+| resident_id | text | 所属主体 |
+| source_concept_id | uuid FK | 起点概念，复合外键限定同一主体 |
+| relation_type | text | 关系类型 |
+| target_concept_id | uuid FK | 终点概念，复合外键限定同一主体 |
+| directional | boolean | 是否有方向 |
+| provenance_class | text | 证据类别 |
+| evidence_refs | text[] | 来源证据 |
+| confidence | numeric | 0–1 置信度 |
+| uncertainty | text nullable | UNKNOWN 时必填 |
+| privacy_scope | text | 隐私范围 |
+| idempotency_key | text UNIQUE | 幂等键 |
+| created_at | timestamptz | 创建时间 |
+
+**索引/保护：** source/target 索引；复合外键禁止跨主体概念边；append-only trigger；RLS enabled；service_role SELECT/INSERT only。  
+**当前数据：** 0 条。尚无概念知识图谱数据。
+
 ---
 
 ## 3. 现有 RPC / 服务入口
@@ -369,7 +435,7 @@ erDiagram
 
 以下是目标模型，不表示这些表已存在。为避免过度拆表，所有维度事件继续写入统一 cognitive_events；只有需要独立生命周期、关系或审批的对象才建立专用表。
 
-### 6.1 cognitive_state_versions — 认知状态版本（DESIGNED）
+### 6.1 cognitive_state_versions — 认知状态版本（LIVE_EMPTY）
 
 **用途：** 保存每个 AI 主体各脑区的压缩状态快照；每次修订新增版本，不覆盖历史。  
 字段：snapshot_id uuid PK；resident_id text；brain_region text；revision_no integer；parent_snapshot_id uuid nullable；state_payload jsonb；provenance_class text；evidence_refs text[]；confidence numeric；uncertainty text nullable；privacy_scope text；approval_status text；idempotency_key text UNIQUE；created_at timestamptz。  
@@ -377,13 +443,13 @@ erDiagram
 约束：revision_no 对同一 resident + brain_region 单调递增；状态 payload 必须是 object；核心身份/原则变更必须显式批准。  
 不包含：Ken 未表达的私人心理状态。
 
-### 6.2 concept_nodes — 概念节点（DESIGNED）
+### 6.2 concept_nodes — 概念节点（LIVE_EMPTY）
 
 字段：concept_id uuid PK；resident_id text；canonical_label text；definition text；concept_type text；attributes jsonb；status text（candidate/approved/rejected）；provenance_class text；evidence_refs text[]；confidence numeric；uncertainty text nullable；privacy_scope text；idempotency_key text UNIQUE；created_at timestamptz。  
 关系：concept_edges.source_concept_id / target_concept_id → concept_nodes.concept_id。  
 约束：同一 resident 的标准标签需有规范化唯一策略；候选不能自动成为已批准知识。
 
-### 6.3 concept_edges — 概念关系（DESIGNED）
+### 6.3 concept_edges — 概念关系（LIVE_EMPTY）
 
 字段：edge_id uuid PK；resident_id text；source_concept_id uuid FK；relation_type text；target_concept_id uuid FK；directional boolean；provenance_class text；evidence_refs text[]；confidence numeric；uncertainty text nullable；privacy_scope text；idempotency_key text UNIQUE；created_at timestamptz。  
 用途：定义、因果、包含、对比、支持、反驳、依赖等概念关系。  
@@ -524,9 +590,10 @@ erDiagram
 
 ### Phase 2 — 连续性状态快照与认知概念
 
-- [ ] 建立 cognitive_state_versions、concept_nodes、concept_edges。
-- [ ] 使用纯函数和合成数据先测试；生产只写用户主动聊天中有证据的最小候选。
-- [ ] 版本追加、审批、冲突与回滚测试通过。
+- [x] 建立 cognitive_state_versions、concept_nodes、concept_edges（migration 20261219144313）；三张表均为空。
+- [x] RLS、service_role SELECT/INSERT、append-only trigger、同主体概念复合外键已核验。
+- [x] 合成事务测试验证状态版本插入、禁止更新、合法概念边和跨主体边拒绝；ROLLBACK 后三张表仍为 0 行。
+- [ ] 纯函数/运行时集成和真实证据写入仍待后续阶段；当前未接入聊天路径。
 
 ### Phase 3 — 情绪/价值与目标/动机
 
@@ -576,7 +643,7 @@ erDiagram
 
 | 项目 | 2026-12-19 生产观测 |
 |---|---:|
-| mia_brain 表 | 9 |
+| mia_brain 表 | 12 |
 | identity_mappings | 1 |
 | identity_versions | 6（approved 6） |
 | personality_versions | 6（approved 1 / candidate 5） |
@@ -585,10 +652,11 @@ erDiagram
 | memory_reviews | 0 |
 | cognitive_events | 20（cognition 19 / continuity 1；当前均为 legacy.v1） |
 | chat_sessions | 2 |
-| chat_messages | 116 |
+| chat_messages | 120 |
 | mia-chat Edge Function | v9 ACTIVE |
 | mia-chat-auth Edge Function | v1 ACTIVE |
-| migration history | 11 项 Brain V2 相关迁移记录 |
+| cognitive_state_versions / concept_nodes / concept_edges | 0 / 0 / 0（结构已部署） |
+| migration history | 12 项 Brain V2 相关迁移记录 |
 | 后台任务 | 本蓝图不创建、不授权创建 |
 
-**最终验收定义：** 八个脑区都有明确数据契约、来源与权限边界；所有需要独立生命周期的对象都有版本/审核/审计关系；真实聊天闭环经过浏览器和数据库验证；资源预算满足聊天优先；没有后台常驻任务。仅仅创建表不算完成全脑建设。
+**Phase 2 部署记录（2026-12-19）：** 三张认知状态/概念图谱表已在生产创建；没有插入任何真实或合成长期数据，没有新增 RPC、模型调用、聊天查询或后台任务。权限、append-only、复合外键及事务回滚测试通过。\n\n**最终验收定义：** 八个脑区都有明确数据契约、来源与权限边界；所有需要独立生命周期的对象都有版本/审核/审计关系；真实聊天闭环经过浏览器和数据库验证；资源预算满足聊天优先；没有后台常驻任务。仅仅创建表不算完成全脑建设。

@@ -75,7 +75,7 @@ test("successful chat turns append one bounded private event without copying mes
   assert.match(eventMigration, /on conflict \(idempotency_key\) do nothing/i);
   assert.match(eventMigration, /'chat_text_copied_to_event', false/);
   assert.match(eventMigration, /'long_term_memory_created', false/);
-  assert.match(eventMigration, /revoke all on function .* from public, anon, authenticated/i);
+  assert.match(eventMigration, /revoke all on function[\s\S]*?from public, anon, authenticated/i);
   assert.doesNotMatch(eventMigration, /p_message_content|p_raw_message|insert into mia_brain\.memory_items/i);
 });
 

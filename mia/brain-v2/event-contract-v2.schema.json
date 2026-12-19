@@ -2,51 +2,316 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/ZEEFSEE/ZEE/blob/mia-brain-v2-foundation/mia/brain-v2/event-contract-v2.schema.json",
   "title": "MIA Brain V2 Cognitive and Protoception Event Contract",
-  "description": "Normalized, privacy-aware event envelope. Software observations and simulations are not claims of biological sensation or subjective consciousness.",
+  "description": "Versioned, privacy-aware append-only event envelope aligned with the production mia_brain.cognitive_events table. Software observations and simulations are not claims of biological sensation or subjective consciousness.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["event_id", "resident_id", "session_id", "brain_region", "modality", "event_type", "observed_state", "source", "occurred_at", "evidence_class", "confidence", "privacy_scope", "write_mode", "idempotency_key"],
+  "required": [
+    "event_id",
+    "resident_id",
+    "session_id",
+    "brain_region",
+    "modality",
+    "event_type",
+    "observed_state",
+    "source",
+    "occurred_at",
+    "evidence_class",
+    "confidence",
+    "privacy_scope",
+    "write_mode",
+    "idempotency_key",
+    "schema_version",
+    "resident_kind",
+    "consent_or_policy_basis",
+    "retention_class",
+    "recipient_subjects"
+  ],
   "properties": {
-    "event_id": {"type": "string", "minLength": 1},
-    "resident_id": {"type": "string", "minLength": 1},
-    "resident_kind": {"type": "string", "enum": ["AI_AGENT", "PERSON", "SYSTEM"]},
-    "session_id": {"type": ["string", "null"]},
-    "brain_region": {"type": "string", "enum": ["continuity", "cognition", "memory", "emotion_values", "motivation", "relationships_world", "action_evolution", "unified_governance", "perception"]},
-    "modality": {"type": "string", "enum": ["information_flow", "compute", "structure", "synchronization", "change", "connection", "cognitive_emergence"]},
-    "event_type": {"type": "string", "minLength": 1},
-    "observed_state": {"type": "object"},
-    "previous_state": {"type": ["object", "null"]},
-    "delta": {"type": ["object", "null"]},
-    "source": {"type": "string", "minLength": 1},
-    "occurred_at": {"type": "string", "format": "date-time"},
-    "evidence_class": {"type": "string", "enum": ["OBSERVED", "USER_STATED", "DERIVED", "MODEL_ESTIMATE", "SIMULATED", "UNKNOWN"]},
-    "confidence": {"type": "number", "minimum": 0, "maximum": 1},
-    "uncertainty": {"type": ["string", "null"]},
-    "evidence_refs": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true},
-    "privacy_scope": {"type": "string", "enum": ["private", "session", "family", "world_public", "system_internal"]},
-    "memory_status": {"type": "string", "enum": ["not_persisted", "candidate", "persisted_private", "distilled_approved", "rejected"]},
-    "write_mode": {"const": "append_only"},
-    "idempotency_key": {"type": "string", "minLength": 1},
-    "interpretation": {"type": ["string", "null"]},
-    "fact_summary": {"type": ["string", "null"]},
-    "emotion_summary": {"type": ["string", "null"]}
+    "event_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "resident_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "resident_kind": {
+      "type": "string",
+      "enum": [
+        "AI_AGENT",
+        "PERSON",
+        "SYSTEM"
+      ]
+    },
+    "session_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "brain_region": {
+      "type": "string",
+      "enum": [
+        "continuity",
+        "cognition",
+        "memory",
+        "emotion_values",
+        "motivation",
+        "relationships_world",
+        "action_evolution",
+        "unified_governance",
+        "perception"
+      ]
+    },
+    "modality": {
+      "type": "string",
+      "enum": [
+        "information_flow",
+        "compute",
+        "structure",
+        "synchronization",
+        "change",
+        "connection",
+        "cognitive_emergence"
+      ]
+    },
+    "event_type": {
+      "type": "string",
+      "minLength": 1
+    },
+    "observed_state": {
+      "type": "object"
+    },
+    "previous_state": {
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "delta": {
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "source": {
+      "type": "string",
+      "minLength": 1
+    },
+    "occurred_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "evidence_class": {
+      "type": "string",
+      "enum": [
+        "OBSERVED",
+        "USER_STATED",
+        "DERIVED",
+        "MODEL_ESTIMATE",
+        "SIMULATED",
+        "UNKNOWN"
+      ]
+    },
+    "confidence": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "uncertainty": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "evidence_refs": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "privacy_scope": {
+      "type": "string",
+      "enum": [
+        "private",
+        "session",
+        "family",
+        "world_public",
+        "system_internal"
+      ]
+    },
+    "memory_status": {
+      "type": "string",
+      "enum": [
+        "not_persisted",
+        "candidate",
+        "persisted_private",
+        "distilled_approved",
+        "rejected"
+      ]
+    },
+    "write_mode": {
+      "const": "append_only"
+    },
+    "idempotency_key": {
+      "type": "string",
+      "minLength": 1
+    },
+    "interpretation": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "fact_summary": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "emotion_summary": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "schema_version": {
+      "type": "string",
+      "const": "zhi.mia.cognitive-event.v2"
+    },
+    "consent_or_policy_basis": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Explicit consent or policy basis for sharing or high-impact actions."
+    },
+    "retention_class": {
+      "type": "string",
+      "enum": [
+        "ephemeral",
+        "private_operational",
+        "private_memory",
+        "family_shared",
+        "public_approved",
+        "security_audit"
+      ]
+    },
+    "recipient_subjects": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true,
+      "default": []
+    },
+    "audit_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "uuid"
+    }
   },
   "allOf": [
     {
-      "if": {"properties": {"evidence_class": {"enum": ["OBSERVED", "USER_STATED", "DERIVED", "MODEL_ESTIMATE"]}}},
-      "then": {"required": ["evidence_refs"], "properties": {"evidence_refs": {"minItems": 1}}}
+      "if": {
+        "properties": {
+          "evidence_class": {
+            "enum": [
+              "OBSERVED",
+              "USER_STATED",
+              "DERIVED",
+              "MODEL_ESTIMATE"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "evidence_refs"
+        ],
+        "properties": {
+          "evidence_refs": {
+            "minItems": 1
+          }
+        }
+      }
     },
     {
-      "if": {"properties": {"evidence_class": {"const": "UNKNOWN"}}},
-      "then": {"required": ["uncertainty"], "properties": {"uncertainty": {"type": "string", "minLength": 1}}}
+      "if": {
+        "properties": {
+          "evidence_class": {
+            "const": "UNKNOWN"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "uncertainty"
+        ],
+        "properties": {
+          "uncertainty": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
     },
     {
-      "if": {"properties": {"evidence_class": {"const": "SIMULATED"}}},
-      "then": {"properties": {"observed_state": {"required": ["simulation_id"]}}}
+      "if": {
+        "properties": {
+          "evidence_class": {
+            "const": "SIMULATED"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "observed_state": {
+            "required": [
+              "simulation_id"
+            ]
+          }
+        }
+      }
     },
     {
-      "if": {"properties": {"memory_status": {"const": "persisted_private"}}},
-      "then": {"properties": {"privacy_scope": {"const": "private"}}}
+      "if": {
+        "properties": {
+          "memory_status": {
+            "const": "persisted_private"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "privacy_scope": {
+            "const": "private"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "privacy_scope": {
+            "enum": [
+              "family",
+              "world_public"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "consent_or_policy_basis": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
     }
   ]
 }

@@ -485,6 +485,45 @@ flowchart TD
 
 **关系/保护：** cognitive_events.audit_id 外键引用本表；append-only trigger；RLS enabled；service_role SELECT/INSERT only。仅存最小治理元数据，不存聊天正文或秘密。
 
+
+### 2.21 learning_candidates — 学习与演化候选（LIVE_EMPTY）
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| learning_id | uuid PK | 学习候选 ID |
+| resident_id | text | 所属 AI 主体 |
+| target_region | text | 七个认知脑区之一 |
+| candidate_type | text | skill_adjustment / strategy_adjustment / expression_adjustment / value_refinement / concept_revision / other |
+| proposed_delta | jsonb | 拟议变化对象 |
+| rationale | text | 变化理由 |
+| evidence_refs | text[] | 必须有证据 |
+| provenance_class | text | USER_STATED / VERIFIED_RECORD / DERIVED / MODEL_ESTIMATE |
+| confidence | numeric | 0–1 置信度 |
+| uncertainty | text nullable | 不确定性 |
+| privacy_scope | text | 隐私范围 |
+| idempotency_key | text UNIQUE | 幂等键 |
+| created_at | timestamptz | 创建时间 |
+
+**关系/保护：** learning_id + resident_id + target_region 唯一，供审核账本引用；append-only trigger；RLS enabled；service_role SELECT/INSERT only。候选本身不会改变稳定人格。
+
+### 2.22 learning_reviews — 学习审核账本（LIVE_EMPTY）
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| learning_review_id | uuid PK | 审核记录 ID |
+| learning_id | uuid FK | 对应学习候选 |
+| resident_id | text | 所属主体 |
+| target_region | text | 对应脑区 |
+| decision | text | accepted / rejected / inconclusive |
+| reviewer_class | text | 仅 OWNER_EXPLICIT_CONFIRMATION |
+| evidence_ref | text | 用户明确审核证据 |
+| rollback_plan_ref | text nullable | 回滚方案引用 |
+| applied_snapshot_id | uuid nullable FK | 若已形成状态版本，关联同主体同脑区快照 |
+| idempotency_key | text UNIQUE | 幂等键 |
+| created_at | timestamptz | 审核时间 |
+
+**关系/保护：** 候选复合外键和状态快照复合外键，防止跨主体/跨脑区引用；append-only trigger；RLS enabled；service_role SELECT/INSERT only。accepted 不代表已自动应用。
+
 ---
 
 ## 3. 现有 RPC / 服务入口
@@ -648,12 +687,12 @@ erDiagram
 字段：outcome_id uuid PK；action_id uuid FK；result_class text（succeeded/failed/partial/unknown）；result_summary text；evidence_refs text[]；rollback_ref text nullable；occurred_at timestamptz；created_at timestamptz。  
 约束：仅记录真实执行结果；没有执行证据时结果必须为 unknown。
 
-### 6.11 learning_candidates — 学习/演化候选（DESIGNED）
+### 6.11 learning_candidates — 学习/演化候选（LIVE_EMPTY）
 
 字段：learning_id uuid PK；resident_id text；target_region text；candidate_type text；proposed_delta jsonb；rationale text；evidence_refs text[]；provenance_class text；confidence numeric；uncertainty text nullable；evaluation_status text（candidate/accepted/rejected/inconclusive）；idempotency_key text UNIQUE；created_at timestamptz。  
 用途：把“学到的可能变化”与稳定人格、身份版本分开。单次聊天不能自动改变核心人格。
 
-### 6.12 learning_reviews — 学习审核账本（DESIGNED）
+### 6.12 learning_reviews — 学习审核账本（LIVE_EMPTY）
 
 字段：learning_review_id uuid PK；learning_id uuid FK；decision text（accepted/rejected/inconclusive）；reviewer_class text；evidence_ref text；rollback_plan_ref text nullable；idempotency_key text UNIQUE；created_at timestamptz。  
 约束：高影响人格/价值/身份变化必须用户明确批准；审核是追加记录；不删除旧版本。
@@ -775,9 +814,10 @@ erDiagram
 
 ### Phase 6 — 学习与可逆演化
 
-- [ ] 建立 learning_candidates、learning_reviews。
-- [ ] 多来源、跨时间、证据充分才可形成演化候选。
-- [ ] 核心身份、人格原则和权限变化需用户明确批准。
+- [x] 建立 learning_candidates、learning_reviews（migration 20261219144744）；两张表均为空。
+- [x] RLS、service_role SELECT/INSERT、append-only guards、候选/状态版本复合外键已核验。
+- [x] 合成事务验证候选、owner 审核、状态快照关联、不可变性和跨主体拒绝；ROLLBACK 后候选/审核/快照均为 0 行。
+- [x] 不自动应用候选；核心身份、人格原则和权限变化仍需用户明确批准。
 - [ ] 保留父版本、证据和回滚引用。
 
 ### Phase 7 — 单次聊天闭环与真实验收
@@ -803,7 +843,7 @@ erDiagram
 
 | 项目 | 2026-12-19 生产观测 |
 |---|---:|
-| mia_brain 表 | 20 |
+| mia_brain 表 | 22 |
 | identity_mappings | 1 |
 | identity_versions | 6（approved 6） |
 | personality_versions | 6（approved 1 / candidate 5） |
@@ -819,7 +859,8 @@ erDiagram
 | goal_records / goal_events | 0 / 0（结构已部署） |
 | world_entities / world_relation_edges | 0 / 0（结构已部署） |
 | action_proposals / action_reviews / action_outcomes / governance_audit | 0 / 0 / 0 / 0（结构已部署） |
-| migration history | 15 项 Brain V2 相关迁移记录 |
+| learning_candidates / learning_reviews | 0 / 0（结构已部署） |
+| migration history | 16 项 Brain V2 相关迁移记录 |
 | 后台任务 | 本蓝图不创建、不授权创建 |
 
-**Phase 5 部署记录（2026-12-19）：** action_proposals、action_reviews、action_outcomes、governance_audit 已部署；行动结果写入前必须存在最新 owner approved 审批，cognitive_events.audit_id 已建立外键。合成事务验证审批门槛、审计引用和回滚；所有表为空，没有启用任何实际外部行动。\n\n**Phase 4 部署记录（2026-12-19）：** world_entities / world_relation_edges 已部署，采用 owner_resident_id 作用域和复合外键隔离不同主体的图谱；合成事务测试验证跨主体关系拒绝与不可变性，回滚后保持空表。没有迁移或复制现有关系事实。\n\n**Phase 3 部署记录（2026-12-19）：** 目标定义与生命周期账本 goal_records / goal_events 已部署，均为空；情绪/价值采用统一事件账本和版本化状态快照，不另建重复表。合成事务测试验证追加、证据门槛和回滚。没有自动生成目标或新增后台任务。\n\n**Phase 2 部署记录（2026-12-19）：** 三张认知状态/概念图谱表已在生产创建；没有插入任何真实或合成长期数据，没有新增 RPC、模型调用、聊天查询或后台任务。权限、append-only、复合外键及事务回滚测试通过。\n\n**最终验收定义：** 八个脑区都有明确数据契约、来源与权限边界；所有需要独立生命周期的对象都有版本/审核/审计关系；真实聊天闭环经过浏览器和数据库验证；资源预算满足聊天优先；没有后台常驻任务。仅仅创建表不算完成全脑建设。
+**Phase 6 部署记录（2026-12-19）：** learning_candidates / learning_reviews 已部署，所有候选必须带证据，审核仅接受 owner 明确确认，已应用快照必须属于同一主体和脑区。合成事务验证候选审核、版本关联、跨主体拒绝和回滚；两张表保持空表，没有自动演化。\n\n**Phase 5 部署记录（2026-12-19）：** action_proposals、action_reviews、action_outcomes、governance_audit 已部署；行动结果写入前必须存在最新 owner approved 审批，cognitive_events.audit_id 已建立外键。合成事务验证审批门槛、审计引用和回滚；所有表为空，没有启用任何实际外部行动。\n\n**Phase 4 部署记录（2026-12-19）：** world_entities / world_relation_edges 已部署，采用 owner_resident_id 作用域和复合外键隔离不同主体的图谱；合成事务测试验证跨主体关系拒绝与不可变性，回滚后保持空表。没有迁移或复制现有关系事实。\n\n**Phase 3 部署记录（2026-12-19）：** 目标定义与生命周期账本 goal_records / goal_events 已部署，均为空；情绪/价值采用统一事件账本和版本化状态快照，不另建重复表。合成事务测试验证追加、证据门槛和回滚。没有自动生成目标或新增后台任务。\n\n**Phase 2 部署记录（2026-12-19）：** 三张认知状态/概念图谱表已在生产创建；没有插入任何真实或合成长期数据，没有新增 RPC、模型调用、聊天查询或后台任务。权限、append-only、复合外键及事务回滚测试通过。\n\n**最终验收定义：** 八个脑区都有明确数据契约、来源与权限边界；所有需要独立生命周期的对象都有版本/审核/审计关系；真实聊天闭环经过浏览器和数据库验证；资源预算满足聊天优先；没有后台常驻任务。仅仅创建表不算完成全脑建设。

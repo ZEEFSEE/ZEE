@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ZEEFSEE/ZEE/blob/main/mia/brain-v2/backup/manifest.schema.json",
+  "title": "MIA Brain V2 Encrypted Backup Manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "backup_id",
+    "created_at",
+    "source_project_ref",
+    "schema_scope",
+    "archive_file",
+    "archive_sha256",
+    "format_version"
+  ],
+  "properties": {
+    "backup_id": { "type": "string", "minLength": 1 },
+    "created_at": { "type": "string", "format": "date-time" },
+    "source_project_ref": { "const": "oqhdqdigxugbwblgkknb" },
+    "schema_scope": { "const": "mia_brain" },
+    "archive_file": { "type": "string", "pattern": "^mia-brain-v2-[0-9TZ-]+\\.tar\\.gz\\.gpg$" },
+    "archive_sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "format_version": { "const": 1 },
+    "source_commit": { "type": "string" },
+    "workflow_run_id": { "type": "string" }
+  }
+}

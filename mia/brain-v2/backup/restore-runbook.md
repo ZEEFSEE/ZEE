@@ -9,7 +9,7 @@ The backup archive contains only the `mia_brain` PostgreSQL schema and its rows.
 ## Prerequisites
 
 - A newly created or explicitly selected Supabase target project.
-- The encrypted `.tar.gz.gpg` snapshot and its matching `manifest.json` from the private vault repository.
+- The encrypted `.tar.gz.gpg` snapshot and its matching `manifest.json` from the private vault repository. The manifest records the exact `ZEEFSEE/ZEE` source branch and commit (`source_code_ref`, `source_code_commit`) used for that backup.
 - The independent `BACKUP_ENCRYPTION_PASSPHRASE`.
 - PostgreSQL client `psql`, GPG, and `jq`.
 - A target database connection string kept in a local environment variable named `RESTORE_DB_URL`.

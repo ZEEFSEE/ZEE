@@ -33,7 +33,7 @@ The workflow uses its repository-scoped `GITHUB_TOKEN` to commit encrypted snaps
 1. Open Actions in `ZEEFSEE/MIA-BRAIN-VAULT` → **MIA Brain V2 — Manual Encrypted Backup**.
 2. Choose Run workflow.
 3. Enter the exact confirmation value `oqhdqdigxugbwblgkknb`.
-4. Review the run summary and confirm the encrypted snapshot and manifest were committed to the private vault.
+4. Keep the default source branch `mia-brain-v2-foundation` unless you intentionally need another source branch.\n5. Review the run summary and confirm the encrypted snapshot and manifest were committed to the private vault. The manifest pins the exact source commit used for recovery.
 
 The workflow intentionally has no scheduled trigger. Run it after meaningful memory milestones, schema changes, or before infrastructure changes.
 
@@ -43,4 +43,4 @@ This logical dump covers the `mia_brain` PostgreSQL schema only. It does not by 
 
 This backup can preserve only records that exist in the target database at backup time. It cannot reconstruct historical records already deleted from an unavailable former Supabase project unless those records exist in another surviving source.
 
-See [restore-runbook.md](./restore-runbook.md) before attempting recovery.
+See [recovery-coverage.md](./recovery-coverage.md) for the full asset boundary and [restore-runbook.md](./restore-runbook.md) before attempting recovery.

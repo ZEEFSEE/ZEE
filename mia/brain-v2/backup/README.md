@@ -33,7 +33,8 @@ The workflow uses its repository-scoped `GITHUB_TOKEN` to commit encrypted snaps
 1. Open Actions in `ZEEFSEE/MIA-BRAIN-VAULT` → **MIA Brain V2 — Manual Encrypted Backup**.
 2. Choose Run workflow.
 3. Enter the exact confirmation value `oqhdqdigxugbwblgkknb`.
-4. Keep the default source branch `mia-brain-v2-foundation` unless you intentionally need another source branch.\n5. Review the run summary and confirm the encrypted snapshot and manifest were committed to the private vault. The manifest pins the exact source commit used for recovery.
+4. Keep the default source branch `mia-brain-v2-foundation` unless you intentionally need another source branch.
+5. Review the run summary and confirm the encrypted snapshot and manifest were committed to the private vault. The manifest pins the exact source commit used for recovery.
 
 The workflow intentionally has no scheduled trigger. Run it after meaningful memory milestones, schema changes, or before infrastructure changes.
 

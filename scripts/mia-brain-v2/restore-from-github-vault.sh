@@ -45,7 +45,7 @@ tar -xzf "$WORKDIR/backup.tar.gz" -C "$WORKDIR"
   exit 4
 }
 
-TARGET_HOST="$(printf '%s' "$RESTORE_DB_URL" | sed -E 's#^[^@]*@([^:/]+).*#\\1#')"
+TARGET_HOST="$(printf '%s' "$RESTORE_DB_URL" | sed -E 's#^[^@]*@([^:/]+).*#\1#')"
 echo "Backup source project: $SOURCE_REF"
 echo "Restore target host: $TARGET_HOST"
 echo "Schema scope: $SCHEMA_SCOPE"

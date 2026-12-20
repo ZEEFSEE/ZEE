@@ -21,9 +21,12 @@ EXPECTED_FILE="$(jq -r '.archive_file' "$MANIFEST_PATH")"
 EXPECTED_HASH="$(jq -r '.archive_sha256' "$MANIFEST_PATH")"
 SOURCE_REF="$(jq -r '.source_project_ref' "$MANIFEST_PATH")"
 SCHEMA_SCOPE="$(jq -r '.schema_scope' "$MANIFEST_PATH")"
+FORMAT_VERSION="$(jq -r '.format_version' "$MANIFEST_PATH")"
 
 [[ "$(basename "$ARCHIVE_PATH")" == "$EXPECTED_FILE" ]] || { echo "Archive filename does not match manifest." >&2; exit 3; }
 [[ "$SCHEMA_SCOPE" == "mia_brain" ]] || { echo "Unexpected schema scope: $SCHEMA_SCOPE" >&2; exit 3; }
+[[ "$SOURCE_REF" == "oqhdqdigxugbwblgkknb" && "$FORMAT_VERSION" == "1" ]] || { echo "Unsupported backup source or format." >&2; exit 3; }
+[[ "$RESTORE_DB_URL" != *"$SOURCE_REF"* ]] || { echo "Refusing to restore over the source project; use a separate target project." >&2; exit 3; }
 ACTUAL_HASH="$(sha256sum "$ARCHIVE_PATH" | awk '{print $1}')"
 [[ "$ACTUAL_HASH" == "$EXPECTED_HASH" ]] || { echo "Ciphertext SHA-256 mismatch; refusing restore." >&2; exit 3; }
 

@@ -4,7 +4,7 @@
 
 The source repository `ZEEFSEE/ZEE` is currently public. It may contain architecture, SQL migrations, runtime code, tests, and recovery documentation, but **must never contain plaintext personal data or encrypted database snapshots**.
 
-Database snapshots are written only to a separate **private** repository (default name: `ZEEFSEE/MIA-BRAIN-VAULT`). The workflow fails closed unless GitHub reports that destination repository as private.
+Database snapshots are written only to a separate **private** repository (default name: `ZEEFSEE/MIA-BRAIN-VAULT`). The backup workflow template is stored here as documentation and must be installed and run inside that private vault repository. It refuses to run outside the named private repository.
 
 ## Operating model
 
@@ -19,7 +19,7 @@ Database snapshots are written only to a separate **private** repository (defaul
 
 Create a separate private repository named `ZEEFSEE/MIA-BRAIN-VAULT`, with a default branch (for example `main`). Do not make it public.
 
-In `ZEEFSEE/ZEE` → Settings → Secrets and variables → Actions, add:
+Copy `mia/brain-v2/backup/workflow-template.yml` into the private vault repository as `.github/workflows/mia-brain-v2-backup.yml`. Then, in **the private vault repository** → Settings → Secrets and variables → Actions, add:
 
 | Name | Type | Purpose |
 |---|---|---|
@@ -32,7 +32,7 @@ The token should have access only to the vault repository. Do not use a classic 
 
 ## Run a backup
 
-1. Open Actions → **MIA Brain V2 — Manual Encrypted Backup**.
+1. Open Actions in `ZEEFSEE/MIA-BRAIN-VAULT` → **MIA Brain V2 — Manual Encrypted Backup**.
 2. Choose Run workflow.
 3. Enter the exact confirmation value `oqhdqdigxugbwblgkknb`.
 4. Review the run summary and confirm the encrypted snapshot and manifest were pushed to the private vault.

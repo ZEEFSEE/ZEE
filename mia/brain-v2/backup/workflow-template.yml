@@ -1,0 +1,140 @@
+name: MIA Brain V2 — Manual Encrypted Backup
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_project_ref:
+        description: "Type oqhdqdigxugbwblgkknb to confirm the exact source project"
+        required: true
+        type: string
+      source_code_ref:
+        description: "Git branch in ZEEFSEE/ZEE to pin in the backup manifest"
+        required: true
+        default: "mia-brain-v2-foundation"
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: mia-brain-v2-manual-backup
+  cancel-in-progress: false
+
+jobs:
+  encrypted-backup:
+    if: ${{ github.repository == 'ZEEFSEE/MIA-BRAIN-VAULT' && github.repository_visibility == 'private' && inputs.confirm_project_ref == 'oqhdqdigxugbwblgkknb' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
+      SOURCE_CODE_REF: ${{ inputs.source_code_ref }}
+
+    steps:
+      - name: Checkout private vault
+        uses: actions/checkout@v4
+
+      - name: Validate configuration and target
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          [[ -n "$SUPABASE_DB_URL" ]] || { echo "Missing SUPABASE_DB_URL secret"; exit 1; }
+          [[ -n "$BACKUP_ENCRYPTION_PASSPHRASE" ]] || { echo "Missing BACKUP_ENCRYPTION_PASSPHRASE secret"; exit 1; }
+          [[ "$SUPABASE_DB_URL" == *"oqhdqdigxugbwblgkknb"* ]] || { echo "Database URL does not identify the approved Brain V2 project"; exit 1; }
+          [[ "$GITHUB_REPOSITORY" == "ZEEFSEE/MIA-BRAIN-VAULT" ]] || { echo "Wrong vault repository"; exit 1; }
+          git check-ref-format --branch "$SOURCE_CODE_REF" || { echo "Invalid source code branch"; exit 1; }
+
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Resolve exact public source commit
+        id: source
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          SOURCE_COMMIT="$(git ls-remote https://github.com/ZEEFSEE/ZEE.git "refs/heads/$SOURCE_CODE_REF" | awk 'NR==1 {print $1}')"
+          [[ "$SOURCE_COMMIT" =~ ^[a-f0-9]{40}$ ]] || { echo "Could not resolve source branch to an exact commit"; exit 1; }
+          echo "commit=$SOURCE_COMMIT" >> "$GITHUB_OUTPUT"
+
+      - name: Dump MIA Brain V2 schema and records
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          WORKDIR="$RUNNER_TEMP/mia-brain-backup"
+          mkdir -p "$WORKDIR"
+          supabase db dump --remote="$SUPABASE_DB_URL" --schema mia_brain --file "$WORKDIR/schema.sql"
+          supabase db dump --remote="$SUPABASE_DB_URL" --schema mia_brain --data-only --use-copy --file "$WORKDIR/data.sql"
+          test -s "$WORKDIR/schema.sql"
+          test -s "$WORKDIR/data.sql"
+
+      - name: Encrypt and verify archive
+        id: package
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          WORKDIR="$RUNNER_TEMP/mia-brain-backup"
+          STAMP="$(date -u +'%Y%m%dT%H%M%SZ')"
+          ARCHIVE="mia-brain-v2-$STAMP.tar.gz.gpg"
+          tar -czf "$WORKDIR/${ARCHIVE%.gpg}" -C "$WORKDIR" schema.sql data.sql
+          printf '%s' "$BACKUP_ENCRYPTION_PASSPHRASE" |
+            gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 --symmetric --cipher-algo AES256 \
+              --output "$WORKDIR/$ARCHIVE" "$WORKDIR/${ARCHIVE%.gpg}"
+          printf '%s' "$BACKUP_ENCRYPTION_PASSPHRASE" |
+            gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 --decrypt \
+              --output "$WORKDIR/verify.tar.gz" "$WORKDIR/$ARCHIVE"
+          tar -tzf "$WORKDIR/verify.tar.gz" | grep -Fx 'schema.sql'
+          tar -tzf "$WORKDIR/verify.tar.gz" | grep -Fx 'data.sql'
+          HASH="$(sha256sum "$WORKDIR/$ARCHIVE" | awk '{print $1}')"
+          jq -n \
+            --arg id "$STAMP" \
+            --arg created "$(date -u +'%Y-%m-%dT%H:%M:%SZ')" \
+            --arg archive "$ARCHIVE" \
+            --arg hash "$HASH" \
+            --arg source_ref "$SOURCE_CODE_REF" \
+            --arg source_commit "${{ steps.source.outputs.commit }}" \
+            --arg vault_commit "$GITHUB_SHA" \
+            --arg run "$GITHUB_RUN_ID" \
+            '{backup_id:$id,created_at:$created,source_project_ref:"oqhdqdigxugbwblgkknb",schema_scope:"mia_brain",archive_file:$archive,archive_sha256:$hash,format_version:1,source_code_ref:$source_ref,source_code_commit:$source_commit,vault_workflow_commit:$vault_commit,workflow_run_id:$run}' \
+            > "$WORKDIR/manifest.json"
+          rm -f "$WORKDIR/schema.sql" "$WORKDIR/data.sql" "$WORKDIR/${ARCHIVE%.gpg}" "$WORKDIR/verify.tar.gz"
+          echo "archive=$ARCHIVE" >> "$GITHUB_OUTPUT"
+          echo "stamp=$STAMP" >> "$GITHUB_OUTPUT"
+          echo "sha256=$HASH" >> "$GITHUB_OUTPUT"
+
+      - name: Commit encrypted snapshot to this private vault
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          DEST="snapshots/$(date -u +'%Y/%m')"
+          mkdir -p "$DEST"
+          cp "$RUNNER_TEMP/mia-brain-backup/${{ steps.package.outputs.archive }}" "$DEST/"
+          cp "$RUNNER_TEMP/mia-brain-backup/manifest.json" "$DEST/"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$DEST/"
+          git commit -m "MIA Brain V2 encrypted backup ${{ steps.package.outputs.stamp }}"
+          git push
+
+      - name: Publish non-sensitive run summary
+        if: success()
+        shell: bash
+        run: |
+          {
+            echo "## MIA Brain V2 backup completed"
+            echo
+            echo "- Source project: oqhdqdigxugbwblgkknb"
+            echo "- Scope: mia_brain schema"
+            echo "- ZEEFSEE/ZEE source ref: $SOURCE_CODE_REF"
+            echo "- ZEEFSEE/ZEE source commit: ${{ steps.source.outputs.commit }}"
+            echo "- Encrypted archive: ${{ steps.package.outputs.archive }}"
+            echo "- SHA-256: ${{ steps.package.outputs.sha256 }}"
+            echo "- Destination: private vault repository"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Remove temporary plaintext
+        if: always()
+        shell: bash
+        run: rm -rf "$RUNNER_TEMP/mia-brain-backup"

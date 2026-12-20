@@ -22,6 +22,7 @@ From a trusted local machine, set the environment variables without placing thei
 
 ```sh
 export RESTORE_DB_URL='postgresql://...'
+export RESTORE_TARGET_PROJECT_REF='20-character-target-ref'
 export BACKUP_ENCRYPTION_PASSPHRASE='...'
 ```
 
@@ -31,7 +32,7 @@ Then run:
 bash scripts/mia-brain-v2/restore-from-github-vault.sh /path/to/mia-brain-v2-<timestamp>.tar.gz.gpg /path/to/manifest.json
 ```
 
-The helper verifies the ciphertext SHA-256 against the manifest, decrypts into a temporary directory, validates the archive, displays the source project and target host, and requires the operator to type `RESTORE` before applying SQL.
+The helper verifies the ciphertext SHA-256 against the manifest, decrypts into a temporary directory, validates the archive, and displays source and target project references without printing connection credentials. It refuses the source project, requires the target reference to appear in the supplied connection string, and requires the operator to type `RESTORE <target-project-ref>` before applying SQL.
 
 The helper uses a single PostgreSQL transaction with `ON_ERROR_STOP`. If any SQL statement fails, the transaction is rolled back.
 

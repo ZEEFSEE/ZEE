@@ -41,7 +41,7 @@ test("manifest pins the source project, schema, archive digest and format", () =
 });
 
 test("restore refuses source-project overwrite and requires exact target confirmation", () => {
-  assert.match(restore, /RESTORE_TARGET_PROJECT_REF/);
+  assert.match(restore, /RESTORE_TARGET_PROJECT_REF/);\n  assert.match(restore, /SOURCE_CODE_COMMIT/);
   assert.match(restore, /\$RESTORE_TARGET_PROJECT_REF" != "\$SOURCE_REF/);
   assert.match(restore, /RESTORE \$RESTORE_TARGET_PROJECT_REF/);
   assert.doesNotMatch(restore, /echo .*RESTORE_DB_URL/);

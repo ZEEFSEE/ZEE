@@ -16,6 +16,18 @@ The backup archive contains only the `mia_brain` PostgreSQL schema and its rows.
 
 Never restore into a live project without a reviewed change plan and a fresh pre-restore backup.
 
+## Restore the exact code baseline
+
+Read `source_code_commit` and `source_code_ref` from the backup manifest. Check out that exact commit before reviewing migrations or redeploying functions:
+
+```sh
+git clone https://github.com/ZEEFSEE/ZEE.git
+cd ZEE
+git checkout <source_code_commit>
+```
+
+Apply the versioned SQL migrations from `mia/brain-v2/migrations/` only after reviewing their dependency order against the deployment record. This custom directory is not automatically applied by `supabase db push`. Restore the encrypted `mia_brain` snapshot only after the target project is prepared.
+
 ## Verify and restore
 
 From a trusted local machine, set the environment variables without placing their values in shell history:

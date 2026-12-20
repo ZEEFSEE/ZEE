@@ -22,7 +22,7 @@ test("backup fails closed outside the exact private vault repository", () => {
 test("backup is scoped to the approved Brain V2 project and private schema", () => {
   assert.match(workflow, /oqhdqdigxugbwblgkknb/);
   assert.match(workflow, /--schema mia_brain/);
-  assert.match(workflow, /--remote=/);
+  assert.match(workflow, /--remote=/);\n  assert.match(workflow, /git ls-remote https:\/\/github.com\/ZEEFSEE\/ZEE.git/);\n  assert.match(workflow, /source_code_commit:\$source_commit/);
 });
 
 test("only encrypted archive and non-sensitive manifest are committed", () => {
@@ -37,7 +37,7 @@ test("manifest pins the source project, schema, archive digest and format", () =
   assert.equal(manifest.properties.source_project_ref.const, "oqhdqdigxugbwblgkknb");
   assert.equal(manifest.properties.schema_scope.const, "mia_brain");
   assert.match(manifest.properties.archive_sha256.pattern, /64/);
-  assert.equal(manifest.properties.format_version.const, 1);
+  assert.equal(manifest.properties.format_version.const, 1);\n  assert.match(manifest.properties.source_code_commit.pattern, /40/);
 });
 
 test("restore refuses source-project overwrite and requires exact target confirmation", () => {

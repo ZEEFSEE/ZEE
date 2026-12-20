@@ -93,8 +93,8 @@ jobs:
             --arg created "$(date -u +'%Y-%m-%dT%H:%M:%SZ')" \
             --arg archive "$ARCHIVE" \
             --arg hash "$HASH" \
-            --arg source_ref "$SOURCE_CODE_REF" \\
-            --arg source_commit "${{ steps.source.outputs.commit }}" \\
+            --arg source_ref "$SOURCE_CODE_REF" \
+            --arg source_commit "${{ steps.source.outputs.commit }}" \
             --arg vault_commit "$GITHUB_SHA" \\
             --arg run "$GITHUB_RUN_ID" \
             '{backup_id:$id,created_at:$created,source_project_ref:"oqhdqdigxugbwblgkknb",schema_scope:"mia_brain",archive_file:$archive,archive_sha256:$hash,format_version:1,source_code_ref:$source_ref,source_code_commit:$source_commit,vault_workflow_commit:$vault_commit,workflow_run_id:$run}' \

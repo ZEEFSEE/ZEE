@@ -26,5 +26,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "20"
+      - name: Validate restore shell syntax
+        run: bash -n scripts/mia-brain-v2/restore-from-github-vault.sh
       - name: Run isolated synthetic tests
         run: node --test mia/brain-v2/tests/chat-turn-orchestrator.test.mjs mia/brain-v2/tests/mia-cognition-contract.test.mjs mia/brain-v2/tests/event-contract.test.mjs mia/brain-v2/tests/continuity-context-adapter.test.mjs mia/brain-v2/tests/continuity-cores-migration.test.mjs mia/brain-v2/tests/chat-continuity-integration.test.mjs

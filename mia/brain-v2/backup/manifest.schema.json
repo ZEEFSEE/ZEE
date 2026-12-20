@@ -21,7 +21,9 @@
     "archive_file": { "type": "string", "pattern": "^mia-brain-v2-[0-9TZ-]+\\.tar\\.gz\\.gpg$" },
     "archive_sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
     "format_version": { "const": 1 },
-    "workflow_commit": { "type": "string" },
+    "source_code_ref": { "type": "string", "minLength": 1 },
+    "source_code_commit": { "type": "string", "pattern": "^[a-f0-9]{40}$" },
+    "vault_workflow_commit": { "type": "string", "pattern": "^[a-f0-9]{40}$" },
     "workflow_run_id": { "type": "string" }
   }
 }

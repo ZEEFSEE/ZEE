@@ -6,6 +6,7 @@ on:
       - mia-brain-v2-foundation
     paths:
       - "mia/brain-v2/**"
+      - "scripts/mia-brain-v2/**"
       - ".github/workflows/mia-brain-v2-synthetic-tests.yml"
   pull_request:
     paths:

@@ -116,7 +116,7 @@ input,textarea{width:100%;border:1px solid #d9e3eb;border-radius:12px;background
    if(pendingAttachments.length>=5){status('每条消息最多添加 5 个附件。','error');break;}
    if(file.size<1||file.size>25*1024*1024){status('文件 '+file.name+' 超过 25 MB 或为空文件。','error');continue;}
    const ext=(file.name.split('.').pop()||'').toLowerCase();
-   const mime=file.type||mimeByExt[ext]||'';
+   const mime=(file.type&&file.type!=='application/octet-stream')?file.type:(mimeByExt[ext]||file.type||'');
    if(!mime){status('暂不支持文件格式：'+file.name,'error');continue;}
    try{
     status('正在安全上传：'+file.name+' …');
@@ -190,7 +190,7 @@ input,textarea{width:100%;border:1px solid #d9e3eb;border-radius:12px;background
  $('composer').addEventListener('submit',async e=>{
   e.preventDefault();if(busy||!token)return;
   const message=$('message').value.trim()||(pendingAttachments.length?'请查看我发送的附件，并结合附件内容回答。':'');if(!message){status('请先输入文字或添加附件。','error');return;}
-  busy=true;$('send').disabled=true;$('message').disabled=true;addBubble('user',message+(pendingAttachments.length?'\\n附件：'+pendingAttachments.map(x=>x.file_name).join('、'):''),new Date().toISOString());$('message').value='';
+  busy=true;$('send').disabled=true;$('message').disabled=true;addBubble('user',message+(pendingAttachments.length?'\n附件：'+pendingAttachments.map(x=>x.file_name).join('、'):''),new Date().toISOString());$('message').value='';
   const pending=document.createElement('div');pending.className='bubble assistant';pending.textContent='Mia 正在思考…';$('log').append(pending);$('log').scrollTop=$('log').scrollHeight;status('正在等待 Mia 回复…');
   try{
    let streamedReply='';if(pendingClientMessage!==message||!pendingClientRequestId){pendingClientMessage=message;pendingClientRequestId=crypto.randomUUID();}

@@ -1,4 +1,4 @@
-const CACHE_NAME="mia-chat-pwa-v2";
+const CACHE_NAME="mia-chat-pwa-v3";
 const APP_URL=new URL("./mia-chat.html",self.location.href).href;
 self.addEventListener("install",event=>{
  event.waitUntil(caches.open(CACHE_NAME).then(cache=>cache.add(APP_URL)).then(()=>self.skipWaiting()));

@@ -17,6 +17,7 @@
 button,input,textarea{font:inherit}button{cursor:pointer;border:1px solid #d5e0e8;border-radius:12px;padding:10px 15px;background:#fff;color:#26364b;font-weight:750}button:disabled{opacity:.5;cursor:not-allowed}.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
 input,textarea{width:100%;border:1px solid #d9e3eb;border-radius:12px;background:#fbfdff;color:var(--ink);padding:13px;outline:none}input:focus,textarea:focus{border-color:#5ba8a1;box-shadow:0 0 0 3px #147d7918}
 .wrap{width:min(900px,100%);margin:0 auto;padding:24px 16px 30px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}.brand{font-size:clamp(23px,3vw,30px);font-weight:900;color:#173a49}.sub{font-size:12px;color:var(--muted);margin-top:3px}.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.install-button{background:#f0e9ff;border-color:#d8c8ff;color:#50308a;white-space:nowrap}.install-button[hidden]{display:none!important}.panel{background:var(--panel);border:1px solid #e4ebf1;border-radius:20px;overflow:hidden;box-shadow:0 10px 35px #18394b0b}.head{padding:15px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:10px}.name{font-size:19px;font-weight:900}.meta{font-size:12px;color:var(--muted)}#status{padding:9px 18px;font-size:12px;color:var(--muted);border-bottom:1px solid var(--line);white-space:pre-wrap}#status.error{color:var(--red)}#status.good{color:#15803d}.log{height:min(68vh,720px);min-height:360px;overflow:auto;padding:20px;display:flex;flex-direction:column;gap:12px;background:linear-gradient(180deg,#fbfdff,#f7fafc)}.welcome{margin:auto;text-align:center;color:var(--muted);max-width:480px;line-height:1.9}.bubble{max-width:min(84%,700px);padding:12px 15px;border-radius:16px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7}.bubble.user{align-self:flex-end;background:#dff4ee;border:1px solid #c6e9e2;border-bottom-right-radius:5px}.bubble.assistant{align-self:flex-start;background:#fff;border:1px solid #e3eaf0;border-bottom-left-radius:5px}.time{font-size:10px;color:#78879a;margin-top:6px}.composer{border-top:1px solid var(--line);padding:14px}.compose-row{display:grid;grid-template-columns:minmax(0,1fr) 100px;gap:9px;align-items:end}.composer textarea{display:block;min-width:0;resize:vertical;min-height:58px;max-height:180px}.foot{font-size:11px;color:var(--muted);padding:0 16px 15px}.hidden{display:none!important}
+.attach-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:9px}.attach-row button{padding:7px 12px;font-size:13px}.attach-hint{font-size:11px;color:var(--muted)}.attachment-list{display:flex;gap:7px;flex-wrap:wrap;margin:0 0 10px}.attachment-chip{display:inline-flex;align-items:center;gap:7px;padding:6px 9px;border:1px solid #dce6eb;border-radius:10px;background:#f8fbfc;font-size:12px;max-width:100%}.attachment-chip span{overflow-wrap:anywhere}.attachment-chip button{padding:0 5px;border:0;background:transparent;color:#9b3942;font-size:16px}.attachment-chip img{width:34px;height:34px;object-fit:cover;border-radius:6px}.bubble .attached-names{font-size:11px;color:#52677a;margin-top:5px}
 .gate{position:fixed;inset:0;z-index:1000;background:radial-gradient(ellipse at top,#30234a,#0b0912 70%);display:flex;align-items:center;justify-content:center;padding:20px}.gate form{width:min(390px,100%);padding:26px;border:1px solid #ffffff24;border-radius:22px;background:#171220;color:#fff;box-shadow:0 24px 80px #0009}.eyebrow{font-size:12px;letter-spacing:.2em;color:#ffe08a;font-weight:800}.gate h1{margin:12px 0 6px;font-size:25px}.gate p{color:#b8aec9;font-size:13px}.gate input{background:#0d0a14;border-color:#ffffff30;color:#fff;font-size:18px;letter-spacing:.12em}.gate button{width:100%;margin-top:12px;padding:13px;border:0;background:#ffe08a;color:#21182b}.gateError{min-height:18px;color:#ff9f9f;font-size:12px}
 @media(max-width:600px){.wrap{padding:12px 8px 20px}.head{padding:13px}.log{height:58vh;min-height:300px;padding:12px 9px}.bubble{max-width:94%;padding:10px 12px;font-size:14px}.composer{padding:9px}.compose-row{grid-template-columns:minmax(0,1fr) 76px;gap:6px}.composer button{padding:8px;font-size:13px}.top{align-items:flex-start}.head .name{font-size:17px}}
 </style>
@@ -42,9 +43,11 @@ input,textarea{width:100%;border:1px solid #d9e3eb;border-radius:12px;background
   <div id="status">请先验证聊天访问密码。</div>
   <div id="log" class="log" aria-live="polite"><div class="welcome">登录后即可与 Mia 开始交流。</div></div>
   <form id="composer" class="composer">
+   <div class="attach-row"><button id="attachFiles" type="button" disabled>＋ 添加照片 / 文件 / MP3</button><input id="filePicker" type="file" multiple hidden accept="image/jpeg,image/png,image/webp,image/gif,application/pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,audio/mpeg,audio/wav,audio/mp4,audio/aac,audio/ogg,.mp3,.wav,.m4a,.aac,.ogg"><span class="attach-hint">最多 5 个附件，每个不超过 25 MB</span></div>
+   <div id="attachmentList" class="attachment-list" aria-live="polite"></div>
    <div class="compose-row"><textarea id="message" placeholder="对 Mia 说些什么……" maxlength="2000" rows="2" disabled></textarea><button id="send" class="primary" type="submit" disabled>发送 ↗</button></div>
   </form>
-  <div class="foot">聊天内容保存于 MIA Brain V2。旧生产记忆与人格快照尚未迁移。</div>
+  <div class="foot">附件存放于私有空间。图片及 TXT/CSV 可交给 Mia 理解；PDF、Office 文件和 MP3 已支持上传，内容解析与音频转录仍在后续接入。</div>
  </section>
 </main>
 <script>
@@ -53,6 +56,7 @@ input,textarea{width:100%;border:1px solid #d9e3eb;border-radius:12px;background
  const PUBLISHABLE_KEY='sb_publishable_3Dte4ui3RXQwvJsjkS3kgg_S_bDGmC4';
  const AUTH_URL=PROJECT_URL+'/functions/v1/mia-chat-auth';
  const CHAT_URL=PROJECT_URL+'/functions/v1/mia-chat';
+ const ATTACH_URL=PROJECT_URL+'/functions/v1/mia-chat-attachments';
  const $=id=>document.getElementById(id);
  let deferredInstallPrompt=null;
  const installButton=$('installApp');
@@ -81,14 +85,54 @@ input,textarea{width:100%;border:1px solid #d9e3eb;border-radius:12px;background
  let token=sessionStorage.getItem('mia_chat_token')||'';
  let activeSessionId=sessionStorage.getItem('mia_chat_genesis_session_id')||'';
  let pendingClientRequestId=null,pendingClientMessage='',busy=false,lastAssistantReplyAt=0;
+ let pendingAttachments=[];
  function status(message,type=''){const el=$('status');el.textContent=message;el.className=type;}
- function showApp(on){$('gate').classList.toggle('hidden',on);$('message').disabled=!on;$('send').disabled=!on;}
+ function showApp(on){$('gate').classList.toggle('hidden',on);$('message').disabled=!on;$('send').disabled=!on;$('attachFiles').disabled=!on;}
  function addBubble(role,content,time){
   const wrap=document.createElement('div');wrap.className='bubble '+(role==='user'?'user':'assistant');
   if(content){const body=document.createElement('div');body.textContent=String(content);wrap.append(body);}
   if(time){const t=document.createElement('div');t.className='time';t.textContent=new Date(time).toLocaleString('zh-SG',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});wrap.append(t);}
   $('log').append(wrap);
  }
+ function renderAttachments(){
+  const list=$('attachmentList');list.innerHTML='';
+  pendingAttachments.forEach((item,index)=>{
+   const chip=document.createElement('div');chip.className='attachment-chip';
+   const label=document.createElement('span');label.textContent=item.file_name+' · '+Math.max(1,Math.round(item.file_size/1024))+' KB';chip.append(label);
+   const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.title='移除附件';remove.addEventListener('click',()=>{pendingAttachments.splice(index,1);renderAttachments();});chip.append(remove);list.append(chip);
+  });
+ }
+ async function attachmentRequest(action,payload={}){
+  const res=await fetch(ATTACH_URL,{method:'POST',headers:{'Content-Type':'application/json','apikey':PUBLISHABLE_KEY,'Authorization':'Bearer '+token},body:JSON.stringify({action,...payload}),cache:'no-store'});
+  const data=await res.json().catch(()=>({}));
+  if(res.status===401){token='';sessionStorage.removeItem('mia_chat_token');showApp(false);}
+  if(!res.ok||!data.ok)throw new Error(data.error||('HTTP '+res.status));
+  return data;
+ }
+ const mimeByExt={jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',gif:'image/gif',pdf:'application/pdf',doc:'application/msword',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',xls:'application/vnd.ms-excel',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',txt:'text/plain',csv:'text/csv',mp3:'audio/mpeg',wav:'audio/wav',m4a:'audio/mp4',aac:'audio/aac',ogg:'audio/ogg'};
+ async function uploadFiles(fileList){
+  const files=Array.from(fileList||[]);
+  for(const file of files){
+   if(pendingAttachments.length>=5){status('每条消息最多添加 5 个附件。','error');break;}
+   if(file.size<1||file.size>25*1024*1024){status('文件 '+file.name+' 超过 25 MB 或为空文件。','error');continue;}
+   const ext=(file.name.split('.').pop()||'').toLowerCase();
+   const mime=file.type||mimeByExt[ext]||'';
+   if(!mime){status('暂不支持文件格式：'+file.name,'error');continue;}
+   try{
+    status('正在安全上传：'+file.name+' …');
+    const created=await attachmentRequest('create_upload',{session_id:activeSessionId,file_name:file.name,mime_type:mime,file_size:file.size});
+    const uploaded=await fetch(created.upload_url,{method:'PUT',headers:{'Content-Type':mime},body:file,cache:'no-store'});
+    if(!uploaded.ok)throw new Error('文件上传失败（HTTP '+uploaded.status+'）');
+    const completed=await attachmentRequest('complete_upload',{attachment_id:created.attachment_id,session_id:activeSessionId});
+    pendingAttachments.push({attachment_id:created.attachment_id,file_name:file.name,mime_type:mime,file_size:file.size,storage_path:created.storage_path});
+    renderAttachments();status('已安全上传：'+file.name,'good');
+   }catch(err){status('上传失败：'+file.name+' · '+(err.message||String(err)),'error');}
+  }
+  $('filePicker').value='';
+ }
+ $('attachFiles').addEventListener('click',()=>$('filePicker').click());
+ $('filePicker').addEventListener('change',e=>uploadFiles(e.target.files));
+
  async function request(action,payload={}){
   const res=await fetch(CHAT_URL,{method:'POST',headers:{'Content-Type':'application/json','apikey':PUBLISHABLE_KEY,'Authorization':'Bearer '+token},body:JSON.stringify({action,...payload}),cache:'no-store'});
   const data=await res.json().catch(()=>({}));
@@ -145,14 +189,14 @@ input,textarea{width:100%;border:1px solid #d9e3eb;border-radius:12px;background
  $('message').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(!$('send').disabled&&!busy)$('composer').requestSubmit();}});
  $('composer').addEventListener('submit',async e=>{
   e.preventDefault();if(busy||!token)return;
-  const message=$('message').value.trim();if(!message){status('请先输入文字。','error');return;}
-  busy=true;$('send').disabled=true;$('message').disabled=true;addBubble('user',message,new Date().toISOString());$('message').value='';
+  const message=$('message').value.trim()||(pendingAttachments.length?'请查看我发送的附件，并结合附件内容回答。':'');if(!message){status('请先输入文字或添加附件。','error');return;}
+  busy=true;$('send').disabled=true;$('message').disabled=true;addBubble('user',message+(pendingAttachments.length?'\\n附件：'+pendingAttachments.map(x=>x.file_name).join('、'):''),new Date().toISOString());$('message').value='';
   const pending=document.createElement('div');pending.className='bubble assistant';pending.textContent='Mia 正在思考…';$('log').append(pending);$('log').scrollTop=$('log').scrollHeight;status('正在等待 Mia 回复…');
   try{
    let streamedReply='';if(pendingClientMessage!==message||!pendingClientRequestId){pendingClientMessage=message;pendingClientRequestId=crypto.randomUUID();}
-   const data=await requestStream('send',{message,session_id:activeSessionId,client_request_id:pendingClientRequestId,exclusive_mode:false,user_local_hour:new Date().getHours(),response_delay_ms:lastAssistantReplyAt?Math.max(0,Date.now()-lastAssistantReplyAt):0},text=>{streamedReply=text;pending.textContent=text||'Mia 正在思考…';$('log').scrollTop=$('log').scrollHeight;});
+   const data=await requestStream('send',{message,session_id:activeSessionId,client_request_id:pendingClientRequestId,attachments:pendingAttachments.map(x=>x.attachment_id),exclusive_mode:false,user_local_hour:new Date().getHours(),response_delay_ms:lastAssistantReplyAt?Math.max(0,Date.now()-lastAssistantReplyAt):0},text=>{streamedReply=text;pending.textContent=text||'Mia 正在思考…';$('log').scrollTop=$('log').scrollHeight;});
    pending.remove();activeSessionId=data.session_id||activeSessionId;if(activeSessionId)sessionStorage.setItem('mia_chat_session_id',activeSessionId);
-   pendingClientRequestId=null;pendingClientMessage='';addBubble('assistant',data.reply,data.assistant_message?.created_at||new Date().toISOString());
+   pendingClientRequestId=null;pendingClientMessage='';pendingAttachments=[];renderAttachments();addBubble('assistant',data.reply,data.assistant_message?.created_at||new Date().toISOString());
    lastAssistantReplyAt=Date.now();status(data.chat_saved?'Mia 已回复，对话已保存。旧生产记忆与人格快照尚未接入。':'Mia 已回复，但聊天保存状态未确认。',data.chat_saved?'good':'error');
   }catch(err){
    if(streamedReply)pending.textContent=streamedReply+'\n\n（连接中断，尚未确认完整回复已保存；请刷新记录核对。）';else pending.remove();
@@ -161,7 +205,7 @@ input,textarea{width:100%;border:1px solid #d9e3eb;border-radius:12px;background
  });
  $('refresh').addEventListener('click',loadHistory);
  $('logout').addEventListener('click',()=>{
-  token='';activeSessionId='';sessionStorage.removeItem('mia_chat_token');sessionStorage.removeItem('mia_chat_session_id');showApp(false);
+  token='';activeSessionId='';pendingAttachments=[];renderAttachments();sessionStorage.removeItem('mia_chat_token');sessionStorage.removeItem('mia_chat_session_id');showApp(false);
   status('已退出 Mia 独立聊天。');$('log').innerHTML='<div class="welcome">登录后即可与 Mia 开始交流。</div>';
  });
  if(token){showApp(true);ensureGenesis().then(loadHistory).catch(e=>status('新历史初始化失败：'+e.message,'error'));}else showApp(false);

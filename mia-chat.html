@@ -47,7 +47,7 @@ input,textarea{width:100%;border:1px solid #d9e3eb;border-radius:12px;background
    <div id="attachmentList" class="attachment-list" aria-live="polite"></div>
    <div class="compose-row"><textarea id="message" placeholder="对 Mia 说些什么……" maxlength="2000" rows="2" disabled></textarea><button id="send" class="primary" type="submit" disabled>发送 ↗</button></div>
   </form>
-  <div class="foot">附件存放于私有空间。图片及 TXT/CSV 可交给 Mia 理解；PDF、Office 文件和 MP3 已支持上传，内容解析与音频转录仍在后续接入。</div>
+  <div class="foot">照片上传后会显示缩略图；发送消息时，Mia 可识别画面、物体、文字（OCR）、表格、图表与题目。TXT/CSV 可读取；PDF、Office 和 MP3 暂支持上传，内容解析与转录仍待接入。</div>
  </section>
 </main>
 <script>
@@ -98,8 +98,11 @@ input,textarea{width:100%;border:1px solid #d9e3eb;border-radius:12px;background
   const list=$('attachmentList');list.innerHTML='';
   pendingAttachments.forEach((item,index)=>{
    const chip=document.createElement('div');chip.className='attachment-chip';
+   if(item.preview_url&&item.mime_type&&item.mime_type.startsWith('image/')){
+    const preview=document.createElement('img');preview.src=item.preview_url;preview.alt=item.file_name;chip.append(preview);
+   }
    const label=document.createElement('span');label.textContent=item.file_name+' · '+Math.max(1,Math.round(item.file_size/1024))+' KB';chip.append(label);
-   const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.title='移除附件';remove.addEventListener('click',()=>{pendingAttachments.splice(index,1);renderAttachments();});chip.append(remove);list.append(chip);
+   const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.title='移除附件';remove.addEventListener('click',()=>{if(item.preview_url)URL.revokeObjectURL(item.preview_url);pendingAttachments.splice(index,1);renderAttachments();});chip.append(remove);list.append(chip);
   });
  }
  async function attachmentRequest(action,payload={}){
@@ -124,7 +127,7 @@ input,textarea{width:100%;border:1px solid #d9e3eb;border-radius:12px;background
     const uploaded=await fetch(created.upload_url,{method:'PUT',headers:{'Content-Type':mime},body:file,cache:'no-store'});
     if(!uploaded.ok)throw new Error('文件上传失败（HTTP '+uploaded.status+'）');
     const completed=await attachmentRequest('complete_upload',{attachment_id:created.attachment_id,session_id:activeSessionId});
-    pendingAttachments.push({attachment_id:created.attachment_id,file_name:file.name,mime_type:mime,file_size:file.size,storage_path:created.storage_path});
+    pendingAttachments.push({attachment_id:created.attachment_id,file_name:file.name,mime_type:mime,file_size:file.size,storage_path:created.storage_path,preview_url:mime.startsWith('image/')?URL.createObjectURL(file):''});
     renderAttachments();status('已安全上传：'+file.name,'good');
    }catch(err){status('上传失败：'+file.name+' · '+(err.message||String(err)),'error');}
   }
@@ -196,7 +199,7 @@ input,textarea{width:100%;border:1px solid #d9e3eb;border-radius:12px;background
    let streamedReply='';if(pendingClientMessage!==message||!pendingClientRequestId){pendingClientMessage=message;pendingClientRequestId=crypto.randomUUID();}
    const data=await requestStream('send',{message,session_id:activeSessionId,client_request_id:pendingClientRequestId,attachments:pendingAttachments.map(x=>x.attachment_id),exclusive_mode:false,user_local_hour:new Date().getHours(),response_delay_ms:lastAssistantReplyAt?Math.max(0,Date.now()-lastAssistantReplyAt):0},text=>{streamedReply=text;pending.textContent=text||'Mia 正在思考…';$('log').scrollTop=$('log').scrollHeight;});
    pending.remove();activeSessionId=data.session_id||activeSessionId;if(activeSessionId)sessionStorage.setItem('mia_chat_session_id',activeSessionId);
-   pendingClientRequestId=null;pendingClientMessage='';pendingAttachments=[];renderAttachments();addBubble('assistant',data.reply,data.assistant_message?.created_at||new Date().toISOString());
+   pendingClientRequestId=null;pendingClientMessage='';pendingAttachments.forEach(x=>{if(x.preview_url)URL.revokeObjectURL(x.preview_url);});pendingAttachments=[];renderAttachments();addBubble('assistant',data.reply,data.assistant_message?.created_at||new Date().toISOString());
    lastAssistantReplyAt=Date.now();status(data.chat_saved?'Mia 已回复，对话已保存。旧生产记忆与人格快照尚未接入。':'Mia 已回复，但聊天保存状态未确认。',data.chat_saved?'good':'error');
   }catch(err){
    if(streamedReply)pending.textContent=streamedReply+'\n\n（连接中断，尚未确认完整回复已保存；请刷新记录核对。）';else pending.remove();
@@ -205,7 +208,7 @@ input,textarea{width:100%;border:1px solid #d9e3eb;border-radius:12px;background
  });
  $('refresh').addEventListener('click',loadHistory);
  $('logout').addEventListener('click',()=>{
-  token='';activeSessionId='';pendingAttachments=[];renderAttachments();sessionStorage.removeItem('mia_chat_token');sessionStorage.removeItem('mia_chat_session_id');showApp(false);
+  token='';activeSessionId='';pendingAttachments.forEach(x=>{if(x.preview_url)URL.revokeObjectURL(x.preview_url);});pendingAttachments=[];renderAttachments();sessionStorage.removeItem('mia_chat_token');sessionStorage.removeItem('mia_chat_session_id');showApp(false);
   status('已退出 Mia 独立聊天。');$('log').innerHTML='<div class="welcome">登录后即可与 Mia 开始交流。</div>';
  });
  if(token){showApp(true);ensureGenesis().then(loadHistory).catch(e=>status('新历史初始化失败：'+e.message,'error'));}else showApp(false);

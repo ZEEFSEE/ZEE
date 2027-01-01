@@ -1,0 +1,30 @@
+name: MIA Brain V2 synthetic tests
+
+on:
+  push:
+    branches:
+      - mia-brain-v2-foundation
+    paths:
+      - "mia/brain-v2/**"
+      - ".github/workflows/mia-brain-v2-synthetic-tests.yml"
+  pull_request:
+    paths:
+      - "mia/brain-v2/**"
+      - ".github/workflows/mia-brain-v2-synthetic-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  isolated-synthetic-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Run isolated synthetic tests
+        run: node --test mia/brain-v2/tests/chat-turn-orchestrator.test.mjs mia/brain-v2/tests/mia-cognition-contract.test.mjs mia/brain-v2/tests/event-contract.test.mjs mia/brain-v2/tests/continuity-context-adapter.test.mjs mia/brain-v2/tests/continuity-cores-migration.test.mjs mia/brain-v2/tests/chat-continuity-integration.test.mjs

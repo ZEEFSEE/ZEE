@@ -1,0 +1,127 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://miadigitallife.github.io/schemas/mia-nine-brain-event-v1.json",
+  "title": "MIA Nine-Brain Cognitive Event",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "event_id",
+    "resident_id",
+    "session_id",
+    "brain_region",
+    "event_type",
+    "source",
+    "timestamp",
+    "content",
+    "evidence",
+    "confidence",
+    "uncertainty",
+    "related_memory_ids",
+    "privacy_scope",
+    "write_mode"
+  ],
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "resident_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "session_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "brain_region": {
+      "enum": [
+        "perception",
+        "world_model",
+        "layered_memory",
+        "affective_memory",
+        "emotion_regulation",
+        "autonomous_thought",
+        "logic_causality",
+        "metacognition",
+        "evolution"
+      ]
+    },
+    "event_type": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source": {
+      "enum": [
+        "chat",
+        "user_supplied",
+        "approved_context",
+        "synthetic_test"
+      ]
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "content": {
+      "type": "object"
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "kind",
+          "reference"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "excerpt": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "confidence": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "uncertainty": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "related_memory_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "causal_links": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "emotional_context": {
+      "type": "object"
+    },
+    "privacy_scope": {
+      "enum": [
+        "private",
+        "family",
+        "world_public"
+      ]
+    },
+    "write_mode": {
+      "const": "append_only"
+    }
+  }
+}
